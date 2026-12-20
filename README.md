@@ -88,6 +88,8 @@ an endpoint or the path has fewer than three interior images.
 Install NumPy, Matplotlib, ImageIO, RDKit, and Open Babel, then run
 `python -m unittest discover -s tests -p 'test_*.py' -v`.
 GitHub Actions runs these project tests on pushes and pull requests.
+The suite covers analytic gradients, convergence, remeshing, input validation,
+and output preservation. Geodesic command tests use a stub executable.
 
 ## Contributing
 

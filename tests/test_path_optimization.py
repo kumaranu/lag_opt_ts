@@ -10,7 +10,35 @@ from unittest.mock import patch
 import numpy as np
 
 from lag_opt_lib.energy_and_grad import get_path_e
-from lag_opt_lib.lagrangian import find_critical_path, lagrangian, re_meshing
+from lag_opt_lib.lagrangian import action, find_critical_path, grad_lagrangian, lagrangian, re_meshing
+
+
+class PathGradientTests(unittest.TestCase):
+    def test_path_gradient_matches_finite_differences(self):
+        path = np.array([[-1.2, 0.3], [-0.5, 0.7], [0.2, -0.4], [1.1, 0.8]])
+        coefficients = [0.2, 0.35, 0.15]
+
+        def objective(points, action_type):
+            energies, _ = get_path_e(points, calc_type=1)
+            return sum(action(points[i], points[i + 1], energies[i], energies[i + 1],
+                              coefficients[i], action_type=action_type)
+                       for i in range(len(points) - 1))
+
+        energies, gradients = get_path_e(path, calc_type=1)
+        for action_type in (0, 1):
+            with self.subTest(action_type=action_type):
+                analytic = grad_lagrangian(path, coefficients, energies, gradients,
+                                           action_type=action_type)
+                numerical = np.zeros_like(analytic)
+                for image in range(1, len(path) - 1):
+                    for axis in range(2):
+                        displacement = np.zeros_like(path)
+                        displacement[image, axis] = 1e-6
+                        numerical[image - 1, axis] = (
+                            objective(path + displacement, action_type)
+                            - objective(path - displacement, action_type)
+                        ) / (2e-6)
+                np.testing.assert_allclose(analytic, numerical, rtol=1e-6, atol=1e-5)
 
 
 class RemeshingTests(unittest.TestCase):
@@ -120,6 +148,26 @@ class ConvergenceTests(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(result)))
         self.assertLess(lagrangian(result, final_energy, 1.),
                         lagrangian(initial_path, initial_energy, 1.))
+
+    def test_endpoint_maximum_skips_remeshing_in_optimizer(self):
+        start, end = np.array([3., 0.]), np.array([0., 0.])
+        initial = np.array([[2.4, 0.2], [1.8, 0.1], [1.3, 0.2]])
+        original_path = np.vstack((start, initial, end))
+        expected_energies, _ = get_path_e(original_path, calc_type=2)
+        with tempfile.TemporaryDirectory() as output_dir, \
+                self.assertWarnsRegex(RuntimeWarning, 'endpoint'):
+            result = self.optimize(
+                output_dir, start=start, end=end, initial_points=initial,
+                convergence_type=0, step_factor=0.01, num_steps=1,
+                re_meshing_type=2, re_mesh_frequency=1
+            )
+            saved_energies = np.loadtxt(Path(output_dir) / 'energies.txt')
+            saved_distances = np.loadtxt(Path(output_dir) / 'path_dists.txt')
+        self.assertEqual(result.shape, original_path.shape)
+        np.testing.assert_array_equal(result[[0, -1]], original_path[[0, -1]])
+        self.assertTrue(np.all(np.isfinite(result)))
+        np.testing.assert_allclose(saved_energies, expected_energies, atol=1e-8)
+        self.assertEqual(saved_distances.shape, (4,))
 
     def test_analytic_path_command_completes(self):
         root = Path(__file__).resolve().parents[1]

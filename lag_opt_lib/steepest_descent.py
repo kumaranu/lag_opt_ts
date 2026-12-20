@@ -23,7 +23,7 @@ def steepest_descent(coords0, step_size, eps, max_iter, calc_type=2, labels=(),
     coords = np.asarray(coords0)  # convert initial coordinates to numpy array
     opt_path = [coords]  # initialize optimization path with initial coordinates
     path_e = []
-    energy_old = 10  # set initial energy to a large value
+    energy_old = np.inf
 
     logger = get_logger('my_logger', log_file=output_dir + '/lag_opt.log')
 
@@ -45,10 +45,15 @@ def steepest_descent(coords0, step_size, eps, max_iter, calc_type=2, labels=(),
         path_e.append(energy[0])
         energy_old = energy[0]  # update old energy
 
+    energy, _ = get_e_and_e_grad(coords, atomic_symbols=labels,
+                                 model_software=model_software,
+                                 calc_type=calc_type,
+                                 output_dir=output_dir,
+                                 ml_model_path=ml_model_path)
     logger.debug('Minimum energy geometry:\n' + str(coords))
-    logger.debug('Minimum energy value: ' + str(energy_old))
+    logger.debug('Minimum energy value: ' + str(energy[0]))
     logger.debug('The number of iterations: ' + str(max_iter))
-    return [coords, energy_old, max_iter, opt_path, path_e]
+    return [coords, energy[0], max_iter, opt_path, path_e]
 
 
 def convert_traj_to_xyz(input_file, output_file):
