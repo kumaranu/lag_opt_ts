@@ -65,6 +65,7 @@ Run both commands in the activated environment. If the last command is not
 found, make sure that environment's scripts directory is on `PATH`. The
 optional `--geodesic_code` argument selects the executable's working
 directory, not the executable itself; it defaults to the current directory.
+The executable's exit status is checked, and its output is isolated per call.
 Analytic paths and molecular geometry-only jobs do not need geodesic.
 
 ### MACE
@@ -81,7 +82,12 @@ python -m pip install ./lag_opt_lib/mace-main opt-einsum-fx
 
 The unrelated PyPI package named `MACE` is not this implementation. Provide a
 compatible model with `--ml_model_path` for molecular MACE jobs. MACE and
-model compatibility are not covered by this project's CI.
+model compatibility are not covered by this project's CI. Only load models
+from trusted sources: PyTorch model deserialization can execute code.
+
+MACE energy evaluations and ASE endpoint optimizations reuse the most recently
+loaded model within the process. A change to the model file, device, or
+precision causes it to be loaded again.
 
 ## Usage
 
