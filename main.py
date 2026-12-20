@@ -1,7 +1,6 @@
 import numpy as np
 from lag_opt_lib import readIn
 from lag_opt_lib.steepest_descent import steepest_descent
-from lag_opt_lib import lagrangian
 from lag_opt_lib.plot_functions import plot_contour, plot_multiple_path_es
 from lag_opt_lib.logger import get_logger
 
@@ -43,6 +42,8 @@ if __name__ == '__main__':
                      calc_type=args.calc_type)
     # If the job type is transition state optimization, perform Lagrangian path optimization
     elif args.job_type == 'ts_lag':
+        from lag_opt_lib import lagrangian
+
         logger.info('This is a transition state calculation.')
         logger.info('Generating an initial path for the Lagrangian path optimization.')
 
