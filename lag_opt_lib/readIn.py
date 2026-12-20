@@ -350,7 +350,12 @@ def read_in():
     args = ps.parse_args()
 
     if args.calc_type == 0:
-        atomic_symbols, x0 = read_in_one_xyz_file(args.xyz_file_init_geom)
+        if args.job_type == 'ts_lag' and args.model_software == 'rdkit' and args.opt_type == 1:
+            ps.error('RDKit path optimization requires --opt_type 0; --opt_type 1 uses MACE')
+        if args.job_type == 'ts_lag':
+            atomic_symbols, x0 = [], np.array([])
+        else:
+            atomic_symbols, x0 = read_in_one_xyz_file(args.xyz_file_init_geom)
         ps.add_argument('--init_geom',
                         type=list,
                         default=list(x0.flatten()),

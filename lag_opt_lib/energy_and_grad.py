@@ -148,7 +148,8 @@ def get_path_e(path_coords,
                calc_type=None,
                all_path_e_file=None,
                output_dir=None,
-               ml_model_path=None):
+               ml_model_path=None,
+               model_software='mace_model'):
     """
     Compute the energy of a path of geometries.
 
@@ -169,6 +170,7 @@ def get_path_e(path_coords,
             Default is None.
         ml_model_path (str): A string representing the path to the machine learning model to use for the calculation.
             Default is None.
+        model_software (str): Molecular energy backend: 'mace_model' or 'rdkit'.
 
     Returns:
         list: A list of energies for each geometry in the path.
@@ -178,7 +180,8 @@ def get_path_e(path_coords,
                                          atomic_symbols=atomic_symbols,
                                          calc_type=calc_type,
                                          output_dir=output_dir,
-                                         ml_model_path=ml_model_path)
+                                         ml_model_path=ml_model_path,
+                                         model_software=model_software)
 
     if all_path_e_file is not None:
         with open(all_path_e_file, 'a') as f:

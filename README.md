@@ -35,6 +35,19 @@ This code performs the following two tasks:
 Run `python main.py` for the default analytic geometry optimization and
 contour plot.
 
+For RDKit UFF geometry optimization, install RDKit and Open Babel
+(`python -m pip install rdkit openbabel-wheel`) and run:
+
+```bash
+python main.py --calc_type 0 --model_software rdkit --xyz_file_init_geom molecule.xyz
+```
+
+RDKit energies are in kcal/mol and gradients in kcal/(mol Angstrom). Open Babel
+infers bonds from each geometry, so connectivity may change between evaluations.
+UFF is not a reactive potential; use caution interpreting bond-changing paths.
+RDKit path optimization uses `--opt_type 0` and also requires the external
+geodesic interpolation software.
+
 Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
 `./outputs`). The run directory is printed at startup; existing files and
 previous runs are preserved.

@@ -298,7 +298,8 @@ def re_meshing(path,
                calc_type,
                ml_model_path,
                re_meshing_type=1,
-               change_factor=0.1):
+               change_factor=0.1,
+               model_software='mace_model'):
     """
     Add midpoints on either side of the highest-energy image, removing the
     outermost interior images other than the maximum to keep the image count.
@@ -321,6 +322,7 @@ def re_meshing(path,
 
         ml_model_path (str): The path to the saved machine learning model used to calculate the
             energy and energy gradient of the geometries.
+        model_software (str): Molecular energy backend: 'mace_model' or 'rdkit'.
         re_meshing_type (int): An integer to choose the type of meshing to be
         performed. re_meshing=0 means no re-meshing at all.
         re_meshing=1 means re-meshing without changing the force constants.
@@ -355,7 +357,8 @@ def re_meshing(path,
     e_m1_m2, e_grad_m1_m2 = get_path_e(np.asarray([mid_1, mid_2]),
                                        atomic_symbols=atomic_symbols,
                                        calc_type=calc_type,
-                                       ml_model_path=ml_model_path)
+                                       ml_model_path=ml_model_path,
+                                       model_software=model_software)
 
     candidates = [i for i in range(1, len(path) - 1) if i != index_max]
     removed = {candidates[0], candidates[-1]}
@@ -436,7 +439,8 @@ def find_critical_path(calc_type,
                        input_dir=None,
                        output_dir=None,
                        ml_model_path=None,
-                       re_mesh_frequency=5):
+                       re_mesh_frequency=5,
+                       model_software='mace_model'):
     """
     Find the critical path using gradient descent.
 
@@ -449,6 +453,7 @@ def find_critical_path(calc_type,
     - num_steps: the number of steps to take.
     - step_factor: the factor by which to scale the step size.
     - a: a constant value.
+    - model_software: molecular energy backend, 'mace_model' or 'rdkit'.
 
     Returns:
     - A numpy array representing the points on the critical path.
@@ -460,7 +465,8 @@ def find_critical_path(calc_type,
     e_r_p, e_grad_r_p = get_path_e(np.asarray([start, end]),
                                    atomic_symbols=atomic_symbols,
                                    calc_type=calc_type,
-                                   ml_model_path=ml_model_path)
+                                   ml_model_path=ml_model_path,
+                                   model_software=model_software)
     start_e, start_e_grad, end_e, end_e_grad =\
         e_r_p[0], e_grad_r_p[0], e_r_p[1], e_grad_r_p[1]
     all_path_e, all_path_coords = [], []
@@ -475,7 +481,8 @@ def find_critical_path(calc_type,
                                          calc_type=calc_type,
                                          all_path_e_file=all_path_e_file,
                                          output_dir=output_dir,
-                                         ml_model_path=ml_model_path)
+                                         ml_model_path=ml_model_path,
+                                         model_software=model_software)
 
         path_e.insert(0, start_e)
         path_e.append(end_e)
@@ -512,7 +519,8 @@ def find_critical_path(calc_type,
                                                                   calc_type,
                                                                   ml_model_path,
                                                                   re_meshing_type=re_meshing_type,
-                                                                  change_factor=change_factor)
+                                                                  change_factor=change_factor,
+                                                                  model_software=model_software)
                 # print('After re-meshing')
                 # print(np.shape(path_e))
             # print('a_list inside lag_opt loop:', a_list)
