@@ -3,8 +3,6 @@ import numpy as np
 
 def e_r_diff(geoms_list):
     """
-    from geodesic_interpolate.coord_utils import get_bond_list, morse_scaler, compute_wij
-
     Computes the distances between consecutive `wij` values for a list of geometries.
 
     Args:
@@ -16,6 +14,8 @@ def e_r_diff(geoms_list):
         dists (list): A list of distances between consecutive `wij` values. The length of the list
                       is `len(geoms_list) - 1`.
     """
+    from geodesic_interpolate.coord_utils import get_bond_list, morse_scaler, compute_wij
+
     # Get bond list and equilibrium bond length for the first geometry in geoms_list
     rijlist, re = get_bond_list(geoms_list[0])
 
