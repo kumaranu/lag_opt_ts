@@ -5,6 +5,12 @@ def get_logger(logger_name, log_file=None, log_mode='a'):
     logger = logging.getLogger(logger_name)
     logger.setLevel(logging.DEBUG)
 
+    if log_file and log_mode == 'w':
+        for handler in logger.handlers[:]:
+            if isinstance(handler, logging.FileHandler):
+                logger.removeHandler(handler)
+                handler.close()
+
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
     # create console handler with a higher log level
