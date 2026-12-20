@@ -1,3 +1,5 @@
+from functools import lru_cache
+from pathlib import Path
 import re
 import numpy as np
 
@@ -215,6 +217,14 @@ def grid_gen(x_min, x_max, y_min, y_max, delta):
     return [x_grid, y_grid]
 
 
+@lru_cache(maxsize=1)
+def _load_mace_model(path, device, default_dtype, file_signature):
+    # Precision and file identity are part of the cache key.
+    import torch
+
+    return torch.load(path, map_location=device)
+
+
 def mace_wrapper(model, list_of_ase_configs, default_dtype='double', device='cpu',
                  batch_size=64, compute_stress=False):
     """
@@ -226,15 +236,16 @@ def mace_wrapper(model, list_of_ase_configs, default_dtype='double', device='cpu
     :param compute_stress: type(bool), compute stress, default=False
     :return: None
     """
-    import torch
     from mace import data
     from mace.tools import torch_geometric, utils, torch_tools
 
     torch_tools.set_default_dtype(default_dtype)
     device = torch_tools.init_device(device)
 
-    # Load model
-    model = torch.load(model, map_location=device)
+    model_path = Path(model).resolve(strict=True)
+    stat = model_path.stat()
+    file_signature = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+    model = _load_mace_model(str(model_path), device, default_dtype, file_signature)
 
     configs = [data.config_from_atoms(atoms) for atoms in list_of_ase_configs]
 

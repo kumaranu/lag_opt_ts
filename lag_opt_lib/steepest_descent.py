@@ -66,11 +66,21 @@ def ase_opt(coords0=None,
             labels=None,
             ml_model_path=None):
     from ase import Atoms
+    from ase.calculators.calculator import Calculator, all_changes
     from ase.optimize import BFGS
-    from mace.calculators import MACECalculator
+    from lag_opt_lib.energy_and_grad import mace_wrapper
 
-    calculator = MACECalculator(model_path=ml_model_path,
-                                device='cpu')
+    class MACECalculator(Calculator):
+        implemented_properties = ['energy', 'free_energy', 'forces']
+
+        def calculate(self, atoms=None, properties=('energy',), system_changes=all_changes):
+            super().calculate(atoms, properties, system_changes)
+            energies, forces = mace_wrapper(ml_model_path, [atoms],
+                                            default_dtype='float64', compute_stress=True)
+            self.results = {'energy': float(energies[0]), 'free_energy': float(energies[0]),
+                            'forces': forces[0]}
+
+    calculator = MACECalculator()
     atoms = Atoms(symbols=labels,
                   positions=coords0)
     atoms.set_calculator(calculator)
