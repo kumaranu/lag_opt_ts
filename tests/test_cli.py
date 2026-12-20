@@ -19,7 +19,7 @@ class CLITests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             output_dir = Path(temp_dir) / 'not-created'
             result = subprocess.run(
-                [sys.executable, str(ROOT / 'main.py'), '--help',
+                [sys.executable, '-m', 'lag_opt_lib', '--help',
                  '--output_dir', str(output_dir)],
                 env={**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'},
                 capture_output=True, text=True, timeout=60,
@@ -29,17 +29,42 @@ class CLITests(unittest.TestCase):
             self.assertIn('--init_geom', result.stdout)
             self.assertFalse(output_dir.exists())
 
-    def test_launcher_works_from_another_directory(self):
+    def test_installed_entry_points_work_from_another_directory(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            result = subprocess.run(
-                [str(ROOT / 'make.bash'), '--help'], cwd=temp_dir,
-                env={**os.environ, 'PATH': str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH'],
-                     'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'},
-                capture_output=True, text=True, timeout=60,
-            )
-            self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('--job_type', result.stdout)
+            script = Path(sys.executable).parent / ('lag-opt.exe' if os.name == 'nt' else 'lag-opt')
+            commands = ([sys.executable, '-m', 'lag_opt_lib', '--help'], [str(script), '--help'])
+            env = {**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'}
+            env.pop('PYTHONPATH', None)
+            for command in commands:
+                with self.subTest(command=command):
+                    result = subprocess.run(command, cwd=temp_dir, env=env,
+                                            capture_output=True, text=True, timeout=60)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('--job_type', result.stdout)
             self.assertFalse((Path(temp_dir) / 'outputs').exists())
+
+    def test_installed_entry_points_run_from_another_directory(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            script = Path(sys.executable).parent / ('lag-opt.exe' if os.name == 'nt' else 'lag-opt')
+            commands = ([sys.executable, '-m', 'lag_opt_lib'], [str(script)])
+            env = {**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'}
+            env.pop('PYTHONPATH', None)
+            for command in commands:
+                with self.subTest(command=command):
+                    result = subprocess.run(
+                        [*command, '--max_iter_g_opt', '3'], cwd=temp_dir, env=env,
+                        capture_output=True, text=True, timeout=60,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(len(list((Path(temp_dir) / 'outputs').glob('run-*'))), 2)
+
+    def test_legacy_main_script_still_works(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / 'main.py'), '--help'], cwd=ROOT,
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('--job_type', result.stdout)
 
     def test_coordinate_arguments_and_custom_energy_file(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -127,7 +152,7 @@ class CLITests(unittest.TestCase):
             energy_file = Path(temp_dir) / 'energies.txt'
             output_dir = Path(temp_dir) / 'out'
             result = subprocess.run(
-                [sys.executable, str(ROOT / 'main.py'), '--job_type', 'ts_lag',
+                [sys.executable, '-m', 'lag_opt_lib', '--job_type', 'ts_lag',
                  '--output_dir', str(output_dir), '--all_path_e_file', str(energy_file),
                  '--n_images', '5', '--max_iter_l_opt', '2', '--lag_opt_plot_type', '0',
                  '--re_meshing_type', '0'],

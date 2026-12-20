@@ -66,7 +66,7 @@ class OutputDirectoryTests(unittest.TestCase):
             output_dir.mkdir()
             existing = output_dir / 'existing.txt'
             existing.write_text('previous results')
-            command = [sys.executable, str(root / 'main.py'), '--output_dir', str(output_dir),
+            command = [sys.executable, '-m', 'lag_opt_lib', '--output_dir', str(output_dir),
                        '--max_iter_g_opt', '3']
             env = {**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'}
             first = subprocess.run(command, cwd=root, env=env, capture_output=True,

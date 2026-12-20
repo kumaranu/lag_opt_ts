@@ -2,7 +2,7 @@ import os.path
 import numpy as np
 import argparse
 import pathlib
-from lag_opt_lib.logger import get_logger
+from .logger import get_logger
 import os
 import tempfile
 

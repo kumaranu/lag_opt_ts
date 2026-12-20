@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from lag_opt_lib.energy_and_grad import get_e_and_e_grad, grid_gen
+from .energy_and_grad import get_e_and_e_grad, grid_gen
 import imageio
 
 

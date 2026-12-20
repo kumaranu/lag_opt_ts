@@ -173,7 +173,7 @@ class ConvergenceTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as output_dir:
             result = subprocess.run(
-                [sys.executable, str(root / 'main.py'), '--job_type', 'ts_lag',
+                [sys.executable, '-m', 'lag_opt_lib', '--job_type', 'ts_lag',
                  '--output_dir', output_dir, '--n_images', '6', '--max_iter_l_opt', '3',
                  '--convergence_type', '0', '--re_meshing_type', '1',
                  '--lag_opt_plot_type', '0'],
