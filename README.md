@@ -87,7 +87,7 @@ The extra installs the official `mace-torch` distribution, pinned to version
 legacy models. The unrelated PyPI package named `MACE` is not this
 implementation. Other MACE, PyTorch, and Python versions have not been
 validated. Provide a compatible model with `--ml_model_path` for molecular
-MACE jobs. CI verifies `inputs/ml_models/MACE_model_cpu_double.model` on CPU;
+MACE jobs. CI verifies `tests/fixtures/mace/MACE_model_cpu_double.model` on CPU;
 other models may require different devices or precision. Only load models
 from trusted sources: PyTorch model deserialization can execute code.
 
@@ -138,7 +138,8 @@ state.
 
 Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
 `./outputs`). The run directory is printed at startup; existing files and
-previous runs are preserved.
+previous runs are preserved. The default repository-root `outputs` directory
+is created as needed and ignored by Git.
 An optional `--all_path_e_file` sets the path-energy output for a path job;
 it must not already exist.
 
