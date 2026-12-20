@@ -35,6 +35,15 @@ This code performs the following two tasks:
 1. Open the project in your browser.
 2. Follow the on-screen instructions to perform a task.
 
+Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
+`./outputs`). The run directory is printed at startup; existing files and
+previous runs are preserved.
+
+## Tests
+
+Install NumPy and run `python -m unittest discover -s tests -p 'test_*.py' -v`.
+GitHub Actions runs these project tests on pushes and pull requests.
+
 ## Contributing
 
 This project is not yet open for contributions from the community!

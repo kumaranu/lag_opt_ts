@@ -4,7 +4,7 @@ import argparse
 import pathlib
 from lag_opt_lib.logger import get_logger
 import os
-import shutil
+import tempfile
 
 
 def read_in_one_xyz_file(file_path):
@@ -127,7 +127,7 @@ def read_in():
     ps.add_argument('--output_dir',
                     type=pathlib.Path,
                     default=str(os.getcwd()) + '/outputs',
-                    help='Path to the directory containing the output files.')
+                    help='Parent directory for per-run output directories.')
     ps.add_argument('--calc_type',
                     type=int,
                     default=1,
@@ -348,9 +348,6 @@ def read_in():
                     help='This is the path to the Mace model used for'
                          'energy and force calculations.')
     args = ps.parse_args()
-    if os.path.exists(args.output_dir):
-        shutil.rmtree(args.output_dir)
-    os.mkdir(args.output_dir)
 
     if args.calc_type == 0:
         atomic_symbols, x0 = read_in_one_xyz_file(args.xyz_file_init_geom)
@@ -376,11 +373,16 @@ def read_in():
     if args.job_type == 'ts_lag':
         ps.add_argument('--all_path_e_file',
                         type=pathlib.Path,
-                        default=str(args.output_dir) + '/all_path_e.txt',
                         help='This is the file where the energies for the'
                              'Lagrangian paths will be saved.')
 
     args = ps.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    args.output_dir = pathlib.Path(tempfile.mkdtemp(prefix='run-', dir=args.output_dir))
+    if args.job_type == 'ts_lag' and args.all_path_e_file is None:
+        args.all_path_e_file = args.output_dir / 'all_path_e.txt'
+    print(f'Output directory: {args.output_dir}')
+
     logger = get_logger('my_logger',
                         log_file=str(args.output_dir) + '/lag_opt.log',
                         log_mode='w')
