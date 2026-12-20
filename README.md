@@ -114,7 +114,7 @@ For RDKit UFF geometry optimization using the included water geometry:
 
 ```bash
 lag-opt --calc_type 0 --model_software rdkit \
-    --xyz_file_init_geom examples/water.xyz --max_iter_g_opt 3
+    --xyz_file_init_geom tests/fixtures/examples/water.xyz --max_iter_g_opt 3
 ```
 
 RDKit energies are in kcal/mol and gradients in kcal/(mol Angstrom). Open Babel
@@ -125,7 +125,7 @@ With geodesic installed, run a short molecular path example:
 
 ```bash
 lag-opt --job_type ts_lag --calc_type 0 --model_software rdkit \
-    --xyz_r_p examples/water-endpoints.xyz --n_images 5 \
+    --xyz_r_p tests/fixtures/examples/water-endpoints.xyz --n_images 5 \
     --max_iter_g_opt 3 --max_iter_l_opt 2 --step_size_l_opt 0.000001 \
     --re_meshing_type 0 --path_grad_type 0 --nth 1
 ```

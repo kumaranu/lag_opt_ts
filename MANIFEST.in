@@ -1,4 +1,3 @@
-graft examples
 graft tests/fixtures
 include requirements*.txt
 include main.py

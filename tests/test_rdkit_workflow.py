@@ -70,8 +70,7 @@ class RDKitWorkflowTests(unittest.TestCase):
     def test_geometry_optimization_command(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp_dir:
-            xyz = Path(temp_dir) / 'water.xyz'
-            xyz.write_text('3\nwater\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n')
+            xyz = root / 'tests' / 'fixtures' / 'examples' / 'water.xyz'
             output_dir = Path(temp_dir) / 'output'
             result = subprocess.run(
                 [sys.executable, '-m', 'lag_opt_lib', '--calc_type', '0',
@@ -92,7 +91,7 @@ class RDKitWorkflowTests(unittest.TestCase):
             result = subprocess.run(
                 [sys.executable, '-m', 'lag_opt_lib', '--job_type', 'ts_lag',
                  '--calc_type', '0', '--model_software', 'rdkit',
-                 '--xyz_r_p', str(root / 'examples' / 'water-endpoints.xyz'),
+                 '--xyz_r_p', str(root / 'tests' / 'fixtures' / 'examples' / 'water-endpoints.xyz'),
                  '--n_images', '5', '--max_iter_g_opt', '3', '--max_iter_l_opt', '2',
                  '--step_size_l_opt', '0.000001', '--re_meshing_type', '0',
                  '--path_grad_type', '0', '--nth', '1', '--output_dir', output_dir],
