@@ -39,6 +39,10 @@ Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
 `./outputs`). The run directory is printed at startup; existing files and
 previous runs are preserved.
 
+For path optimization, energy convergence uses the absolute change in the
+maximum path energy. Remeshing is skipped with a warning when the maximum is
+an endpoint or the path has fewer than three interior images.
+
 ## Tests
 
 Install NumPy, Matplotlib, and ImageIO, then run

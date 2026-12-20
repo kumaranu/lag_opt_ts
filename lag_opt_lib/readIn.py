@@ -200,7 +200,8 @@ def read_in():
                          'will be checked for the convergence criterion.'
                          'convergence_type = 1 means the energy of the'
                          'highest point along the path will be checked'
-                         'for the Lagrangian path optimization criterion.')
+                         'for the Lagrangian path optimization criterion using'
+                         'the absolute change between iterations.')
     ps.add_argument('--re_meshing_type',
                     type=int,
                     default=2,
@@ -208,11 +209,10 @@ def read_in():
                          'optimization will be performed.'
                          're_meshing_type = 1 means that the path will be altered'
                          'after each re_mesh_frequency-th Lagrangian optimization step'
-                         'in such a way that two of the lowest energy points along the path'
-                         '(other than the reactant and the product) will be removed and two'
-                         'points will be added at near the highest point along the Lagrangian'
-                         'path which are just the cartesian-mid-points of the neighboring'
-                         'points to the immediate neighboring points.'
+                         'by removing the outermost interior points other than the maximum'
+                         'and adding midpoints on either side of the maximum.'
+                         'Remeshing is skipped with a warning when the maximum is an'
+                         'endpoint or fewer than three interior images are available.'
                          're_meshing_type = 2 means that in-addition to re_meshing as in re_meshing_type=1, the'
                          'spring force constants will be changed using a Gaussian weighted function'
                          'that enhances the force constants near the highest point along the'

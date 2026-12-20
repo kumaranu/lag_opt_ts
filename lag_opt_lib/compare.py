@@ -1,11 +1,10 @@
 import numpy as np
-from geodesic_interpolate.coord_utils import get_bond_list
-from geodesic_interpolate.coord_utils import morse_scaler
-from geodesic_interpolate.coord_utils import compute_wij
 
 
 def e_r_diff(geoms_list):
     """
+    from geodesic_interpolate.coord_utils import get_bond_list, morse_scaler, compute_wij
+
     Computes the distances between consecutive `wij` values for a list of geometries.
 
     Args:
