@@ -39,7 +39,8 @@ def main():
                      opt_path=opt_path,
                      path_e=path_e,
                      calc_type=args.calc_type,
-                     model_software=args.model_software)
+                     model_software=args.model_software,
+                     output_file=args.output_dir / 'optimization.png')
     # If the job type is transition state optimization, perform Lagrangian path optimization
     elif args.job_type == 'ts_lag':
         from . import lagrangian
@@ -154,7 +155,8 @@ def main():
                              args.y_max,
                              args.delta,
                              result,
-                             calc_type=args.calc_type)
+                             calc_type=args.calc_type,
+                             output_file=args.output_dir / 'lag_path.png')
             elif args.lag_opt_plot_type == 1:
                 # data = np.loadtxt(str(args.output_dir) + '/all_path_e.txt')
                 data = np.loadtxt(str(args.output_dir) + '/lag_opt_path.txt')

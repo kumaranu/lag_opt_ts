@@ -162,6 +162,23 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertTrue(energy_file.is_file())
             self.assertTrue(energy_file.read_text().strip())
+            self.assertTrue(next(output_dir.glob('run-*')).joinpath('lag_path.png').is_file())
+
+    def test_single_iteration_path_animation_is_saved(self):
+        from PIL import Image
+
+        with tempfile.TemporaryDirectory() as output_dir:
+            result = subprocess.run(
+                [sys.executable, '-m', 'lag_opt_lib', '--job_type', 'ts_lag',
+                 '--output_dir', output_dir, '--n_images', '5', '--max_iter_l_opt', '1',
+                 '--lag_opt_plot_type', '1', '--re_meshing_type', '0'],
+                cwd=ROOT, env={**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'},
+                capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            animation = next(Path(output_dir).glob('run-*')) / 'lag_opt_path.gif'
+            with Image.open(animation) as image:
+                self.assertEqual(image.format, 'GIF')
 
 
 if __name__ == '__main__':

@@ -120,6 +120,7 @@ class AnalyticEnergyTests(unittest.TestCase):
             run_dirs = list(Path(output_dir).glob('run-*'))
             self.assertEqual(len(run_dirs), 1)
             self.assertIn('Minimum energy geometry:', (run_dirs[0] / 'lag_opt.log').read_text())
+            self.assertTrue((run_dirs[0] / 'optimization.png').is_file())
 
 
 if __name__ == '__main__':

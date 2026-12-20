@@ -84,6 +84,7 @@ class RDKitWorkflowTests(unittest.TestCase):
             run_dirs = list(output_dir.glob('run-*'))
             self.assertEqual(len(run_dirs), 1)
             self.assertIn('Minimum energy geometry:', (run_dirs[0] / 'lag_opt.log').read_text())
+            self.assertTrue((run_dirs[0] / 'optimization.png').is_file())
 
     def test_path_command_with_real_geodesic(self):
         root = Path(__file__).resolve().parents[1]
@@ -111,6 +112,12 @@ class RDKitWorkflowTests(unittest.TestCase):
             axes = plt.gcf().axes
             np.testing.assert_array_equal(axes[0].lines[0].get_ydata(), [1., 2.])
             self.assertEqual(axes[0].get_ylabel(), 'Energy (kcal/mol)')
+
+            with patch('matplotlib.pyplot.show'):
+                plot_contour(calc_type=0, path_e=[1., 2.], model_software='mace_model')
+            axes = plt.gcf().axes
+            np.testing.assert_array_equal(axes[0].lines[0].get_ydata(), [1., 2.])
+            self.assertEqual(axes[0].get_ylabel(), 'Energy (eV)')
 
             with tempfile.TemporaryDirectory() as output_dir:
                 energy_file = Path(output_dir) / 'energies.txt'

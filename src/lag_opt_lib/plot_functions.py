@@ -48,7 +48,8 @@ def plot_multiple_path_es(n,
 
 
 def plot_contour(x_min=None, x_max=None, y_min=None, y_max=None, delta=None,
-                 opt_path=None, path_e=None, calc_type=1, model_software='mace_model'):
+                 opt_path=None, path_e=None, calc_type=1, model_software='mace_model',
+                 output_file=None):
     """
     This function plots a contour map of the energy surface and overlays a path taken by an optimization algorithm.
 
@@ -61,13 +62,16 @@ def plot_contour(x_min=None, x_max=None, y_min=None, y_max=None, delta=None,
     opt_path (list or array-like): an array or list containing the points visited by the optimization algorithm
     calc_type (int): the type of calculation to be performed (0 for quantum mechanical, 1 for classical)
     atomic_symbols (list): a list of atomic symbols corresponding to the atoms in the molecule
+    output_file (str or pathlib.Path, optional): Save the plot before displaying it.
 
     Returns:
     None
     """
     if calc_type == 0:
         # Get the energies for all the points on the optimization path and plot the path
-        plot_path_e(path_e, energy_scale=1.0 if model_software == 'rdkit' else 627.503)
+        energy_unit = 'kcal/mol' if model_software == 'rdkit' else 'eV'
+        plot_path_e(path_e, energy_scale=1.0, y_label=f'Energy ({energy_unit})',
+                    plot_title=f'Energy ({energy_unit}) vs iterations', output_file=output_file)
     elif calc_type == 1:
         # Generate a grid of points over the x and y range and calculate the energies at each point
         x, y = grid_gen(x_min, x_max, y_min, y_max, delta)
@@ -118,7 +122,8 @@ def plot_contour(x_min=None, x_max=None, y_min=None, y_max=None, delta=None,
                  markersize=8,
                  linewidth=3)
 
-        # Show the plot
+        if output_file is not None:
+            fig2.savefig(output_file)
         plt.show()
 
 
@@ -160,13 +165,15 @@ def mol_projection(initial_geometry, final_geometry):
 
 
 def plot_path_e(path_e, x_label='Iterations', y_label='Energy (kcal/mol)',
-                plot_title='Energy (kcal/mol) vs iterations', energy_scale=627.503):
+                plot_title='Energy (kcal/mol) vs iterations', energy_scale=627.503,
+                output_file=None):
     """
     Plots the energy vs iterations graph for a given path.
 
     Args:
     path_e: list or numpy array containing the energy values for each iteration.
-    energy_scale: conversion factor from the input energies to kcal/mol.
+    energy_scale: Multiplier applied to the input energies.
+    output_file: Optional path where the plot is saved before display.
     x_label: string representing the label for x-axis. Default is 'Iterations'.
     y_label: string representing the label for y-axis. Default is 'Energy (kcal/mol)'.
     plot_title: string representing the title of the plot. Default is 'Energy (kcal/mol) vs iterations'.
@@ -190,6 +197,8 @@ def plot_path_e(path_e, x_label='Iterations', y_label='Energy (kcal/mol)',
     ax2.set_xlabel(x_label)
     ax2.set_ylabel(y_label)
     ax2.set_title('Zoomed in version of the plot above')
+    if output_file is not None:
+        fig.savefig(output_file)
     plt.show()
 
 
@@ -207,7 +216,7 @@ def plot_gif(data,
              output_dir=None):
     # Create list of images for animation
     images = []
-    for i, row in enumerate(data):
+    for i, row in enumerate(np.atleast_2d(data)):
         if i % frame_frequency == 0:
             x, y = grid_gen(x_min,
                             x_max,
@@ -264,8 +273,7 @@ def plot_gif(data,
             plt.title(f'Lagrangian optimization step {i+1}')
             fig = plt.gcf()
             fig.canvas.draw()
-            image = np.frombuffer(fig.canvas.tostring_rgb(), dtype='uint8')
-            image = image.reshape(fig.canvas.get_width_height()[::-1] + (3,))
+            image = np.asarray(fig.canvas.buffer_rgba())[:, :, :3].copy()
             images.append(image)
             plt.clf()
             # close the figure# close the figures
