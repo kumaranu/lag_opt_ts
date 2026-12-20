@@ -26,52 +26,101 @@ This code performs the following two tasks:
 
 ## Installation
 
-Clone the repository and create a Python environment. CI tests Python 3.11.
-For the analytic examples, install the runtime dependencies:
+Clone the repository and create a Python virtual environment. CI uses
+Python 3.11. From the repository directory:
 
 ```bash
-python -m pip install numpy matplotlib imageio
+git clone https://github.com/kumaranu/lag_opt_ts.git
+cd lag_opt_ts
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Molecular calculations need additional dependencies. For MACE, install a
-compatible MACE environment as described in the [vendored MACE README](lag_opt_lib/mace-main/README.md)
-and provide a model with `--ml_model_path`.
+On Windows, use `py -3.11 -m venv .venv`, then activate it with
+`.venv\Scripts\activate` in Command Prompt or `.venv\Scripts\Activate.ps1` in
+PowerShell before installing the requirements. The base requirements install
+NumPy, Matplotlib, and ImageIO for analytic calculations.
+
+For molecular calculations using RDKit UFF, install the additional RDKit and
+Open Babel dependencies (this also installs the base requirements):
+
+```bash
+python -m pip install -r requirements-rdkit.txt
+```
+
+### Geodesic interpolation
+
+Molecular path jobs also require the
+[geodesic-interpolate](https://github.com/virtualzx-nad/geodesic-interpolate)
+package and its command-line executable:
+
+```bash
+python -m pip install geodesic-interpolate
+python -c "import geodesic_interpolate"
+geodesic_interpolate --help
+```
+
+Run both commands in the activated environment. If the last command is not
+found, make sure that environment's scripts directory is on `PATH`. The
+optional `--geodesic_code` argument selects the executable's working
+directory, not the executable itself; it defaults to the current directory.
+Analytic paths and molecular geometry-only jobs do not need geodesic.
+
+### MACE
+
+MACE calculations need PyTorch, ASE, and the dependencies in the
+[vendored MACE setup](lag_opt_lib/mace-main/setup.cfg), plus `opt-einsum-fx`.
+Set up a compatible PyTorch environment using the
+[vendored MACE instructions](lag_opt_lib/mace-main/README.md), then install the
+vendored implementation and the additional dependency:
+
+```bash
+python -m pip install ./lag_opt_lib/mace-main opt-einsum-fx
+```
+
+The unrelated PyPI package named `MACE` is not this implementation. Provide a
+compatible model with `--ml_model_path` for molecular MACE jobs. MACE and
+model compatibility are not covered by this project's CI.
 
 ## Usage
 
-Run `python main.py` for the default analytic geometry optimization and
-contour plot. Use `python main.py --help` to see all options. On systems with
-Bash, `./make.bash` forwards the same options and can be called from another
-directory.
+Run the following examples from the repository directory with the environment
+activated. Use `python main.py --help` to see all options. On systems with Bash,
+`./make.bash` forwards the same options and can be called from another directory.
 
-For example, to choose an analytic starting point or optimize a path:
+For an analytic geometry optimization or path optimization:
 
 ```bash
 python main.py --init_geom 0.1 0.1
 python main.py --job_type ts_lag --minima1 -1.2 1.4 --minima2 1.1 -1.5 --lag_opt_plot_type 0
 ```
 
-For RDKit UFF geometry optimization, install RDKit and Open Babel
-(`python -m pip install rdkit openbabel-wheel`) and run:
+For RDKit UFF geometry optimization using the included water geometry:
 
 ```bash
-python main.py --calc_type 0 --model_software rdkit --xyz_file_init_geom molecule.xyz
+python main.py --calc_type 0 --model_software rdkit \
+    --xyz_file_init_geom examples/water.xyz --max_iter_g_opt 3
 ```
 
 RDKit energies are in kcal/mol and gradients in kcal/(mol Angstrom). Open Babel
 infers bonds from each geometry, so connectivity may change between evaluations.
 UFF is not a reactive potential; use caution interpreting bond-changing paths.
-RDKit path optimization uses `--opt_type 0` and also requires the external
-geodesic interpolation software. Molecular path jobs require `--xyz_r_p`
-pointing to an XYZ file whose first two frames are the reactant and product
-with matching atom order. Install the `geodesic_interpolate` Python package
-in the active environment and ensure the `geodesic_interpolate` executable
-is on `PATH`. `--geodesic_code` optionally selects its working directory;
-it defaults to the current directory.
+
+With geodesic installed, run a short molecular path example:
 
 ```bash
-python main.py --job_type ts_lag --calc_type 0 --model_software rdkit --xyz_r_p endpoints.xyz
+python main.py --job_type ts_lag --calc_type 0 --model_software rdkit \
+    --xyz_r_p examples/water-endpoints.xyz --n_images 5 \
+    --max_iter_g_opt 3 --max_iter_l_opt 2 --step_size_l_opt 0.000001 \
+    --re_meshing_type 0 --path_grad_type 0 --nth 1
 ```
+
+Molecular path jobs require `--xyz_r_p` pointing to an XYZ file whose first two
+frames contain the reactant and product in matching atom order. RDKit path jobs
+use `--opt_type 0` (the default). The short water examples demonstrate setup;
+their iteration limits do not establish convergence or a physical transition
+state.
 
 Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
 `./outputs`). The run directory is printed at startup; existing files and
@@ -85,11 +134,17 @@ an endpoint or the path has fewer than three interior images.
 
 ## Tests
 
-Install NumPy, Matplotlib, ImageIO, RDKit, and Open Babel, then run
-`python -m unittest discover -s tests -p 'test_*.py' -v`.
+Install the test dependencies and run the suite:
+
+```bash
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
 GitHub Actions runs these project tests on pushes and pull requests.
 The suite covers analytic gradients, convergence, remeshing, input validation,
-and output preservation. Geodesic command tests use a stub executable.
+and output preservation. It also exercises a molecular path with the real
+geodesic executable; other geodesic command tests use a stub.
 
 ## Contributing
 

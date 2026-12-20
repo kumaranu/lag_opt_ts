@@ -86,6 +86,25 @@ class RDKitWorkflowTests(unittest.TestCase):
             self.assertEqual(len(run_dirs), 1)
             self.assertIn('Minimum energy geometry:', (run_dirs[0] / 'lag_opt.log').read_text())
 
+    def test_path_command_with_real_geodesic(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as output_dir:
+            result = subprocess.run(
+                [sys.executable, str(root / 'main.py'), '--job_type', 'ts_lag',
+                 '--calc_type', '0', '--model_software', 'rdkit',
+                 '--xyz_r_p', str(root / 'examples' / 'water-endpoints.xyz'),
+                 '--n_images', '5', '--max_iter_g_opt', '3', '--max_iter_l_opt', '2',
+                 '--step_size_l_opt', '0.000001', '--re_meshing_type', '0',
+                 '--path_grad_type', '0', '--nth', '1', '--output_dir', output_dir],
+                cwd=root,
+                env={**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'},
+                capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            run_dirs = list(Path(output_dir).glob('run-*'))
+            self.assertEqual(len(run_dirs), 1)
+            self.assertTrue(np.all(np.isfinite(np.loadtxt(run_dirs[0] / 'path_dists.txt'))))
+
     def test_plots_label_and_preserve_rdkit_energy_units(self):
         try:
             with patch('matplotlib.pyplot.show'):
