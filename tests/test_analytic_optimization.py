@@ -109,7 +109,7 @@ class AnalyticEnergyTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as output_dir:
             result = subprocess.run(
-                [sys.executable, str(root / 'main.py'), '--output_dir', output_dir],
+                [sys.executable, '-m', 'lag_opt_lib', '--output_dir', output_dir],
                 cwd=root,
                 env={**os.environ, 'MPLBACKEND': 'Agg', 'PYTHONDONTWRITEBYTECODE': '1'},
                 capture_output=True,

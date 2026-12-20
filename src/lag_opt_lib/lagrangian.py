@@ -7,10 +7,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 import warnings
-from lag_opt_lib import readIn
-from lag_opt_lib.energy_and_grad import get_path_e
-from lag_opt_lib.compare import e_r_diff
-from lag_opt_lib.loggingFunctions import save_all_geoms
+from . import readIn
+from .energy_and_grad import get_path_e
+from .compare import e_r_diff
+from .loggingFunctions import save_all_geoms
 
 # from lag_opt_lib.logger import get_logger
 # logger = get_logger('my_logger', 'lag_opt.log')

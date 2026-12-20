@@ -1,5 +1,5 @@
-from lag_opt_lib.energy_and_grad import get_e_and_e_grad
-from lag_opt_lib.logger import get_logger
+from .energy_and_grad import get_e_and_e_grad
+from .logger import get_logger
 import numpy as np
 
 
@@ -68,7 +68,7 @@ def ase_opt(coords0=None,
     from ase import Atoms
     from ase.calculators.calculator import Calculator, all_changes
     from ase.optimize import BFGS
-    from lag_opt_lib.energy_and_grad import mace_wrapper
+    from .energy_and_grad import mace_wrapper
 
     class MACECalculator(Calculator):
         implemented_properties = ['energy', 'free_energy', 'forces']

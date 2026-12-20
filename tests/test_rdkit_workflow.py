@@ -74,7 +74,7 @@ class RDKitWorkflowTests(unittest.TestCase):
             xyz.write_text('3\nwater\nO 0 0 0\nH 0.96 0 0\nH -0.24 0.93 0\n')
             output_dir = Path(temp_dir) / 'output'
             result = subprocess.run(
-                [sys.executable, str(root / 'main.py'), '--calc_type', '0',
+                [sys.executable, '-m', 'lag_opt_lib', '--calc_type', '0',
                  '--model_software', 'rdkit', '--xyz_file_init_geom', str(xyz),
                  '--output_dir', str(output_dir), '--max_iter_g_opt', '3'],
                 cwd=root,
@@ -90,7 +90,7 @@ class RDKitWorkflowTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as output_dir:
             result = subprocess.run(
-                [sys.executable, str(root / 'main.py'), '--job_type', 'ts_lag',
+                [sys.executable, '-m', 'lag_opt_lib', '--job_type', 'ts_lag',
                  '--calc_type', '0', '--model_software', 'rdkit',
                  '--xyz_r_p', str(root / 'examples' / 'water-endpoints.xyz'),
                  '--n_images', '5', '--max_iter_g_opt', '3', '--max_iter_l_opt', '2',

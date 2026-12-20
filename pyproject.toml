@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lag-opt-ts"
+version = "0.1.0"
+description = "Geometry and Lagrangian path optimization"
+readme = "README.md"
+dependencies = [
+    "numpy",
+    "matplotlib",
+    "imageio",
+]
+
+[project.optional-dependencies]
+rdkit = ["rdkit", "openbabel-wheel"]
+geodesic = ["geodesic-interpolate"]
+test = ["rdkit", "openbabel-wheel", "geodesic-interpolate"]
+
+[project.scripts]
+lag-opt = "lag_opt_lib.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["lag_opt_lib*"]

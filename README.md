@@ -34,19 +34,22 @@ git clone https://github.com/kumaranu/lag_opt_ts.git
 cd lag_opt_ts
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
 On Windows, use `py -3.11 -m venv .venv`, then activate it with
 `.venv\Scripts\activate` in Command Prompt or `.venv\Scripts\Activate.ps1` in
-PowerShell before installing the requirements. The base requirements install
+PowerShell before installing the package. The base dependencies install
 NumPy, Matplotlib, and ImageIO for analytic calculations.
+The `requirements*.txt` files remain available as editable-install shortcuts
+when run from the repository directory. Use `python -m pip install .` instead
+of `-e .` for a non-editable installation.
 
 For molecular calculations using RDKit UFF, install the additional RDKit and
 Open Babel dependencies (this also installs the base requirements):
 
 ```bash
-python -m pip install -r requirements-rdkit.txt
+python -m pip install -e ".[rdkit]"
 ```
 
 ### Geodesic interpolation
@@ -56,7 +59,7 @@ Molecular path jobs also require the
 package and its command-line executable:
 
 ```bash
-python -m pip install geodesic-interpolate
+python -m pip install -e ".[geodesic]"
 python -c "import geodesic_interpolate"
 geodesic_interpolate --help
 ```
@@ -71,13 +74,13 @@ Analytic paths and molecular geometry-only jobs do not need geodesic.
 ### MACE
 
 MACE calculations need PyTorch, ASE, and the dependencies in the
-[vendored MACE setup](lag_opt_lib/mace-main/setup.cfg), plus `opt-einsum-fx`.
+[vendored MACE setup](vendor/mace-main/setup.cfg), plus `opt-einsum-fx`.
 Set up a compatible PyTorch environment using the
-[vendored MACE instructions](lag_opt_lib/mace-main/README.md), then install the
+[vendored MACE instructions](vendor/mace-main/README.md), then install the
 vendored implementation and the additional dependency:
 
 ```bash
-python -m pip install ./lag_opt_lib/mace-main opt-einsum-fx
+python -m pip install ./vendor/mace-main opt-einsum-fx
 ```
 
 The unrelated PyPI package named `MACE` is not this implementation. Provide a
@@ -92,20 +95,22 @@ precision causes it to be loaded again.
 ## Usage
 
 Run the following examples from the repository directory with the environment
-activated. Use `python main.py --help` to see all options. On systems with Bash,
-`./make.bash` forwards the same options and can be called from another directory.
+activated. Use `lag-opt --help` to see all options. The installed command also
+works from other directories; `python -m lag_opt_lib` is an alternative. The
+`lag_opt_lib` Python import name remains available, as does the legacy
+`python main.py` entry point from the repository after installation.
 
 For an analytic geometry optimization or path optimization:
 
 ```bash
-python main.py --init_geom 0.1 0.1
-python main.py --job_type ts_lag --minima1 -1.2 1.4 --minima2 1.1 -1.5 --lag_opt_plot_type 0
+lag-opt --init_geom 0.1 0.1
+lag-opt --job_type ts_lag --minima1 -1.2 1.4 --minima2 1.1 -1.5 --lag_opt_plot_type 0
 ```
 
 For RDKit UFF geometry optimization using the included water geometry:
 
 ```bash
-python main.py --calc_type 0 --model_software rdkit \
+lag-opt --calc_type 0 --model_software rdkit \
     --xyz_file_init_geom examples/water.xyz --max_iter_g_opt 3
 ```
 
@@ -116,7 +121,7 @@ UFF is not a reactive potential; use caution interpreting bond-changing paths.
 With geodesic installed, run a short molecular path example:
 
 ```bash
-python main.py --job_type ts_lag --calc_type 0 --model_software rdkit \
+lag-opt --job_type ts_lag --calc_type 0 --model_software rdkit \
     --xyz_r_p examples/water-endpoints.xyz --n_images 5 \
     --max_iter_g_opt 3 --max_iter_l_opt 2 --step_size_l_opt 0.000001 \
     --re_meshing_type 0 --path_grad_type 0 --nth 1
@@ -143,7 +148,7 @@ an endpoint or the path has fewer than three interior images.
 Install the test dependencies and run the suite:
 
 ```bash
-python -m pip install -r requirements-test.txt
+python -m pip install -e ".[test]"
 python -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
