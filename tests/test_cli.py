@@ -107,6 +107,21 @@ class CLITests(unittest.TestCase):
             self.assertEqual(args.eps_g_opt, 0)
             self.assertEqual(args.eps_l_opt, 0)
 
+    def test_malformed_molecular_geometry_fails_before_output_creation(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            xyz = Path(temp_dir) / 'incomplete molecule.xyz'
+            xyz.write_text('2\nwater\nO 0 0 0\n')
+            output_dir = Path(temp_dir) / 'out'
+            argv = ['main.py', '--calc_type', '0', '--model_software', 'rdkit',
+                    '--xyz_file_init_geom', str(xyz), '--output_dir', str(output_dir)]
+            with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as exc:
+                    read_in()
+            self.assertEqual(exc.exception.code, 2)
+            self.assertIn('incomplete coordinates', stderr.getvalue())
+            self.assertFalse(output_dir.exists())
+            self.assertEqual(xyz.read_text(), '2\nwater\nO 0 0 0\n')
+
     def test_custom_path_energy_file_is_used_by_command(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             energy_file = Path(temp_dir) / 'energies.txt'

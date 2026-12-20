@@ -149,6 +149,26 @@ class ConvergenceTests(unittest.TestCase):
         self.assertLess(lagrangian(result, final_energy, 1.),
                         lagrangian(initial_path, initial_energy, 1.))
 
+    def test_endpoint_maximum_skips_remeshing_in_optimizer(self):
+        start, end = np.array([3., 0.]), np.array([0., 0.])
+        initial = np.array([[2.4, 0.2], [1.8, 0.1], [1.3, 0.2]])
+        original_path = np.vstack((start, initial, end))
+        expected_energies, _ = get_path_e(original_path, calc_type=2)
+        with tempfile.TemporaryDirectory() as output_dir, \
+                self.assertWarnsRegex(RuntimeWarning, 'endpoint'):
+            result = self.optimize(
+                output_dir, start=start, end=end, initial_points=initial,
+                convergence_type=0, step_factor=0.01, num_steps=1,
+                re_meshing_type=2, re_mesh_frequency=1
+            )
+            saved_energies = np.loadtxt(Path(output_dir) / 'energies.txt')
+            saved_distances = np.loadtxt(Path(output_dir) / 'path_dists.txt')
+        self.assertEqual(result.shape, original_path.shape)
+        np.testing.assert_array_equal(result[[0, -1]], original_path[[0, -1]])
+        self.assertTrue(np.all(np.isfinite(result)))
+        np.testing.assert_allclose(saved_energies, expected_energies, atol=1e-8)
+        self.assertEqual(saved_distances.shape, (4,))
+
     def test_analytic_path_command_completes(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as output_dir:
