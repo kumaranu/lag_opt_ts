@@ -1,13 +1,62 @@
-from lag_opt_lib.loggingFunctions import xyz_to_pdb, save_all_geoms
 import re
 import numpy as np
+
+
+def _rdkit_e_and_grad(coords, atomic_symbols):
+    from openbabel import openbabel as ob
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+
+    if atomic_symbols is None or len(atomic_symbols) == 0:
+        raise ValueError('RDKit calculations require atomic symbols')
+    coords = np.asarray(coords, dtype=float)
+    single_point = coords.ndim == 1
+    n_coords = 3 * len(atomic_symbols)
+    if (coords.ndim not in (1, 2) or coords.shape[-1] != n_coords
+            or (coords.ndim == 2 and len(coords) == 0)):
+        raise ValueError(f'RDKit coordinates must have shape ({n_coords},) or (n, {n_coords})')
+    if not np.all(np.isfinite(coords)):
+        raise ValueError('RDKit coordinates must be finite')
+
+    conversion = ob.OBConversion()
+    if not conversion.SetInAndOutFormats('xyz', 'mol'):
+        raise RuntimeError('Open Babel could not initialize XYZ-to-MOL conversion')
+
+    energies, gradients = [], []
+    for geometry in np.atleast_2d(coords):
+        positions = geometry.reshape(-1, 3)
+        xyz = f'{len(atomic_symbols)}\n\n' + ''.join(
+            f'{symbol} {x:.17g} {y:.17g} {z:.17g}\n'
+            for symbol, (x, y, z) in zip(atomic_symbols, positions)
+        )
+        ob_mol = ob.OBMol()
+        if not conversion.ReadString(ob_mol, xyz):
+            raise ValueError('Open Babel could not read the XYZ geometry')
+        mol_block = conversion.WriteString(ob_mol)
+        if not mol_block:
+            raise ValueError('Open Babel could not convert the XYZ geometry to MOL')
+        mol = Chem.MolFromMolBlock(mol_block, removeHs=False)
+        if mol is None or [atom.GetSymbol() for atom in mol.GetAtoms()] != list(atomic_symbols):
+            raise ValueError('RDKit could not construct a molecule with the requested atoms')
+        if not AllChem.UFFHasAllMoleculeParams(mol):
+            raise ValueError('RDKit UFF parameters are unavailable for this molecule')
+
+        conformer = mol.GetConformer()
+        for i, position in enumerate(positions):
+            conformer.SetAtomPosition(i, position.tolist())
+        force_field = AllChem.UFFGetMoleculeForceField(mol)
+        if force_field is None:
+            raise ValueError('RDKit could not construct a UFF force field')
+        energies.append(force_field.CalcEnergy())
+        gradients.append(np.asarray(force_field.CalcGrad()))
+
+    return energies, gradients[0] if single_point else gradients
 
 
 def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
                      calc_type=0, output_dir=None, ml_model_path=None):
     """
-    Calculates the potential energy and gradient of a set of molecular coordinates using
-    the Universal Force Field (UFF).
+    Calculate potential energies and gradients for molecular or analytic coordinates.
 
     Args:
     coords (ndarray): A 1D array of the atomic coordinates, given as [x1, y1, z1, x2, y2, z2,
@@ -16,13 +65,10 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
     coords. Default is None.
 
     Returns:
-    energy (float): The potential energy of the molecular system in units of kcal/mol.
-    gradient (ndarray): The gradient of the potential energy with respect to the atomic
-    coordinates. Has the same shape as coords, i.e. a 1D array of the form [dx1, dy1, dz1,
-    dx2, dy2, dz2, ..., dxn, dyn, dzn]. For analytic potentials, energies are a list
-    and gradients have shape (2,) for one point or (n, 2) for a batch.
+    For RDKit, energies are a list in kcal/mol and gradients are in
+    kcal/(mol Angstrom): one flattened gradient for a single geometry or a list
+    of flattened gradients for a batch.
     """
-    # Write coordinates to an XYZ file and convert to PDB format
     energies, gradients = [], []
     if calc_type in (1, 2):
         coords = np.asarray(coords)
@@ -32,17 +78,7 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
         coords = np.atleast_2d(coords)
     if calc_type == 0:
         if model_software == 'rdkit':
-            from rdkit import Chem
-            from rdkit.Chem import AllChem
-
-            save_all_geoms(atomic_symbols, coords, log_file=output_dir + '/test.xyz')
-            xyz_to_pdb()
-            # Read in the PDB file as a molecule object and get the UFF force field
-            mol = Chem.rdmolfiles.MolFromPDBFile('test.pdb', removeHs=False)
-            ff = AllChem.UFFGetMoleculeForceField(mol)
-            # Calculate the potential energy and gradient using the UFF force field
-            energy = ff.CalcEnergy()
-            gradient = ff.CalcGrad()
+            return _rdkit_e_and_grad(coords, atomic_symbols)
         elif model_software == 'mace_model':
             import ase.data
             from ase import Atoms

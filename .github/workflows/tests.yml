@@ -16,6 +16,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install test dependencies
-        run: python -m pip install numpy matplotlib imageio
+        run: python -m pip install numpy matplotlib imageio rdkit openbabel-wheel
       - name: Run project tests
         run: python -m unittest discover -s tests -p 'test_*.py' -v
