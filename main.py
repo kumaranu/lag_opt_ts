@@ -39,7 +39,8 @@ if __name__ == '__main__':
                      delta=args.delta,
                      opt_path=opt_path,
                      path_e=path_e,
-                     calc_type=args.calc_type)
+                     calc_type=args.calc_type,
+                     model_software=args.model_software)
     # If the job type is transition state optimization, perform Lagrangian path optimization
     elif args.job_type == 'ts_lag':
         from lag_opt_lib import lagrangian
@@ -82,7 +83,7 @@ if __name__ == '__main__':
                                      args.eps_g_opt,
                                      args.max_iter_g_opt,
                                      calc_type=args.calc_type,
-                                     labels=args.atomic_symbols,
+                                     labels=atomic_symbols,
                                      model_software=args.model_software,
                                      output_dir=str(args.output_dir),
                                      ml_model_path=str(args.ml_model_path))
@@ -93,7 +94,7 @@ if __name__ == '__main__':
                                      args.eps_g_opt,
                                      args.max_iter_g_opt,
                                      calc_type=args.calc_type,
-                                     labels=args.atomic_symbols,
+                                     labels=atomic_symbols,
                                      model_software=args.model_software,
                                      output_dir=str(args.output_dir),
                                      ml_model_path=str(args.ml_model_path))
@@ -133,7 +134,8 @@ if __name__ == '__main__':
                 input_dir=args.input_dir,
                 output_dir=args.output_dir,
                 ml_model_path=str(args.ml_model_path),
-                re_mesh_frequency=args.re_mesh_frequency
+                re_mesh_frequency=args.re_mesh_frequency,
+                model_software=args.model_software
             )
 
         print('Just before plots.')
@@ -143,7 +145,8 @@ if __name__ == '__main__':
             plot_multiple_path_es(plot_nth,
                                   file_name=args.all_path_e_file,
                                   dist_file_name=str(args.output_dir) + '/path_dists.txt',
-                                  output_dir=str(args.output_dir))
+                                  output_dir=str(args.output_dir),
+                                  energy_unit='kcal/mol' if args.model_software == 'rdkit' else 'eV')
         elif args.calc_type == 1:
             if args.lag_opt_plot_type == 0:
                 plot_contour(args.x_min,

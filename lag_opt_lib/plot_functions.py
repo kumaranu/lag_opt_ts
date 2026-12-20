@@ -7,7 +7,8 @@ import imageio
 def plot_multiple_path_es(n,
                           file_name='all_path_e.txt',
                           dist_file_name='path_dists.txt',
-                          output_dir=None):
+                          output_dir=None,
+                          energy_unit='eV'):
     # load the text file
     with open(file_name, 'r') as f:
         lines = f.readlines()
@@ -35,7 +36,7 @@ def plot_multiple_path_es(n,
                  linewidth=0.4
                  )
     ax.set_xlabel('Lagrangian path distance from reactant')
-    ax.set_ylabel('Energy (eV)')
+    ax.set_ylabel(f'Energy ({energy_unit})')
     # ax.set_title('Lagrangian path optimization energy profiles')
     ax.legend()
 
@@ -47,7 +48,7 @@ def plot_multiple_path_es(n,
 
 
 def plot_contour(x_min=None, x_max=None, y_min=None, y_max=None, delta=None,
-                 opt_path=None, path_e=None, calc_type=1):
+                 opt_path=None, path_e=None, calc_type=1, model_software='mace_model'):
     """
     This function plots a contour map of the energy surface and overlays a path taken by an optimization algorithm.
 
@@ -66,7 +67,7 @@ def plot_contour(x_min=None, x_max=None, y_min=None, y_max=None, delta=None,
     """
     if calc_type == 0:
         # Get the energies for all the points on the optimization path and plot the path
-        plot_path_e(path_e)
+        plot_path_e(path_e, energy_scale=1.0 if model_software == 'rdkit' else 627.503)
     elif calc_type == 1:
         # Generate a grid of points over the x and y range and calculate the energies at each point
         x, y = grid_gen(x_min, x_max, y_min, y_max, delta)
@@ -159,12 +160,13 @@ def mol_projection(initial_geometry, final_geometry):
 
 
 def plot_path_e(path_e, x_label='Iterations', y_label='Energy (kcal/mol)',
-                plot_title='Energy (kcal/mol) vs iterations'):
+                plot_title='Energy (kcal/mol) vs iterations', energy_scale=627.503):
     """
     Plots the energy vs iterations graph for a given path.
 
     Args:
     path_e: list or numpy array containing the energy values for each iteration.
+    energy_scale: conversion factor from the input energies to kcal/mol.
     x_label: string representing the label for x-axis. Default is 'Iterations'.
     y_label: string representing the label for y-axis. Default is 'Energy (kcal/mol)'.
     plot_title: string representing the title of the plot. Default is 'Energy (kcal/mol) vs iterations'.
@@ -175,14 +177,14 @@ def plot_path_e(path_e, x_label='Iterations', y_label='Energy (kcal/mol)',
     fig, axs = plt.subplots(2, constrained_layout=True)
     ax1 = axs[0]
     markers_on = np.arange(1, len(path_e), 2)
-    ax1.plot(np.arange(len(path_e)), np.asarray(path_e) * 627.503, '-gD',
+    ax1.plot(np.arange(len(path_e)), np.asarray(path_e) * energy_scale, '-gD',
              markevery=markers_on, markersize=1)
     ax1.set_xlabel(x_label)
     ax1.set_ylabel(y_label)
     ax1.set_title(plot_title)
     ax2 = axs[1]
     path_e = path_e - np.min(path_e)
-    ax2.plot(np.arange(len(path_e)), path_e * 627.503, '-o',
+    ax2.plot(np.arange(len(path_e)), path_e * energy_scale, '-o',
              color='brown', markerfacecolor='yellow',
              markersize=1)
     ax2.set_xlabel(x_label)
