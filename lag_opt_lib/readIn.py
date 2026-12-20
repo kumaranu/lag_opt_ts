@@ -21,6 +21,13 @@ def _positive_float(value):
     return number
 
 
+def _nonnegative_float(value):
+    number = _finite_float(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError('must be non-negative')
+    return number
+
+
 def _positive_int(value):
     number = int(value)
     if number <= 0:
@@ -223,7 +230,7 @@ def read_in():
                     default=0.0001,
                     help='Step size for the Lagrangian path optimization.')
     ps.add_argument('--eps_g_opt',
-                    type=_positive_float,
+                    type=_nonnegative_float,
                     default=1e-9,
                     help='The epsilon value for the energy convergence'
                          'criteria used by the geometry optimization.')
@@ -273,7 +280,7 @@ def read_in():
                          'is multiplied with the force constant array along the path'
                          'with range between (1 - change_factor, 1 + change_factor).')
     ps.add_argument('--eps_l_opt',
-                    type=_positive_float,
+                    type=_nonnegative_float,
                     default=1e-9,
                     help='The epsilon value for the energy convergence'
                          'criteria used by the Lagrangian path optimization.')
@@ -403,6 +410,8 @@ def read_in():
         ps.error('--y_min must be less than --y_max')
     if args.job_type != 'ts_lag' and args.all_path_e_file is not None:
         ps.error('--all_path_e_file requires --job_type ts_lag')
+    if args.opt_type == 1 and (args.calc_type != 0 or args.job_type != 'ts_lag'):
+        ps.error('--opt_type 1 is only supported for molecular path optimization')
     if args.all_path_e_file is not None:
         if args.all_path_e_file.exists():
             ps.error('--all_path_e_file already exists')
@@ -440,8 +449,15 @@ def read_in():
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.output_dir = pathlib.Path(tempfile.mkdtemp(prefix='run-', dir=args.output_dir))
-    if args.job_type == 'ts_lag' and args.all_path_e_file is None:
-        args.all_path_e_file = args.output_dir / 'all_path_e.txt'
+    if args.job_type == 'ts_lag':
+        if args.all_path_e_file is None:
+            args.all_path_e_file = args.output_dir / 'all_path_e.txt'
+        else:
+            try:
+                with args.all_path_e_file.open('x'):
+                    pass
+            except OSError as exc:
+                ps.error(f'cannot create --all_path_e_file: {exc}')
     print(f'Output directory: {args.output_dir}')
 
     logger = get_logger('my_logger',
