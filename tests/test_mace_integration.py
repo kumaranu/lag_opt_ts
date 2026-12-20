@@ -8,15 +8,15 @@ from lag_opt_lib import energy_and_grad
 from lag_opt_lib.readIn import read_in_one_xyz_file
 
 
-ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'mace'
 
 
 @unittest.skipUnless(os.environ.get('LAG_OPT_TEST_MACE') == '1',
                      'Set LAG_OPT_TEST_MACE=1 to run the real MACE test')
 class MACEIntegrationTests(unittest.TestCase):
     def test_included_model_matches_legacy_results_and_is_cached(self):
-        symbols, coords = read_in_one_xyz_file(ROOT / 'inputs/config.xyz')
-        model = ROOT / 'inputs/ml_models/MACE_model_cpu_double.model'
+        symbols, coords = read_in_one_xyz_file(FIXTURES / 'config.xyz')
+        model = FIXTURES / 'MACE_model_cpu_double.model'
         expected_gradient = [
             -0.994644368, -3.875650121, -0.424336796,
             0.599620543, 2.951625673, -0.668220646,

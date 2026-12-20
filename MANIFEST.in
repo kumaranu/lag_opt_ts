@@ -1,4 +1,5 @@
 graft examples
+graft tests/fixtures
 include requirements*.txt
 include main.py
 global-exclude __pycache__ *.py[cod]
