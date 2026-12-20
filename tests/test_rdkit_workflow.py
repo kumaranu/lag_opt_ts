@@ -47,13 +47,15 @@ class RDKitWorkflowTests(unittest.TestCase):
         self.assertTrue(np.all(np.isfinite(gradients)))
 
     def test_transition_state_does_not_require_separate_initial_geometry(self):
-        with tempfile.TemporaryDirectory() as output_dir, \
-                patch.object(sys, 'argv', ['main.py', '--job_type', 'ts_lag',
+        with tempfile.TemporaryDirectory() as output_dir:
+            xyz = Path(output_dir) / 'endpoints.xyz'
+            xyz.write_text('1\nreactant\nH 0 0 0\n1\nproduct\nH 1 0 0\n')
+            with patch.object(sys, 'argv', ['main.py', '--job_type', 'ts_lag',
                                            '--calc_type', '0', '--model_software', 'rdkit',
-                                           '--output_dir', output_dir]), \
-                patch('lag_opt_lib.readIn.get_logger'):
-            args = read_in()
-            self.assertEqual(args.model_software, 'rdkit')
+                                           '--xyz_r_p', str(xyz), '--output_dir', output_dir]), \
+                    patch('lag_opt_lib.readIn.get_logger'):
+                args = read_in()
+                self.assertEqual(args.model_software, 'rdkit')
 
     def test_rejects_mace_only_ase_optimizer_for_rdkit(self):
         with tempfile.TemporaryDirectory() as output_dir, \

@@ -129,7 +129,7 @@ if __name__ == '__main__':
                 eps=args.eps_l_opt,
                 re_meshing_type=args.re_meshing_type,
                 change_factor=args.change_factor,
-                all_path_e_file=str(args.output_dir) + '/all_path_e.txt',
+                all_path_e_file=str(args.all_path_e_file),
                 output_path_file=str(args.output_dir) + '/output_path.txt',
                 input_dir=args.input_dir,
                 output_dir=args.output_dir,

@@ -7,6 +7,27 @@ import os
 import tempfile
 
 
+def _finite_float(value):
+    number = float(value)
+    if not np.isfinite(number):
+        raise argparse.ArgumentTypeError('must be finite')
+    return number
+
+
+def _positive_float(value):
+    number = _finite_float(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError('must be positive')
+    return number
+
+
+def _positive_int(value):
+    number = int(value)
+    if number <= 0:
+        raise argparse.ArgumentTypeError('must be positive')
+    return number
+
+
 def read_in_one_xyz_file(file_path):
     """
     Reads in one .xyz file and returns the atomic symbols and coordinates.
@@ -118,8 +139,7 @@ def read_in():
     """
     ps = argparse.ArgumentParser(
         description="Optimization and transition state finding package",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        add_help=False)
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     ps.add_argument('--input_dir',
                     type=pathlib.Path,
                     default=str(os.getcwd()) + '/inputs',
@@ -130,69 +150,72 @@ def read_in():
                     help='Parent directory for per-run output directories.')
     ps.add_argument('--calc_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='This is variable to check the type of calculation'
                          'that is bring performed.'
                          'calc_type=1 analytic function: wolfe_schlegel function.'
-                         'calc_type=0 molecular system.'
-                         'Other cases harmonic function.')
+                         'calc_type=0 molecular system.')
     ps.add_argument('--job_type',
                     type=str,
+                    choices=('opt', 'ts_lag'),
                     default='opt',
                     help='job_type=opt means a geometry optimization job.'
                          'job_type=ts_lag means a transition state'
                          'calculation using lagrangian path optimization')
     ps.add_argument("--n_images",
-                    type=int,
+                    type=_positive_int,
                     default=20,
                     help="Number of images.")
     ps.add_argument('--x_min',
-                    type=float,
+                    type=_finite_float,
                     default=-2.0,
                     help='Lower bound for the x dimension.'
                          'It is used for contour plotting.')
     ps.add_argument('--x_max',
-                    type=float,
+                    type=_finite_float,
                     default=2.0,
                     help='Upper bound for the x dimension.'
                          'It is used for contour plotting.')
     ps.add_argument('--y_min',
-                    type=float,
+                    type=_finite_float,
                     default=-2.0,
                     help='Lower bound for the y dimension.'
                          'It is used for contour plotting.')
     ps.add_argument('--y_max',
-                    type=float,
+                    type=_finite_float,
                     default=2.0,
                     help='Upper bound for the y dimension.'
                          'It is used for contour plotting.')
     ps.add_argument('--delta',
-                    type=float,
+                    type=_positive_float,
                     default=0.07,
                     help='The spacing between the grid points'
                          'used to generate the contour plot.')
     ps.add_argument('--opt_type',
                     type=int,
+                    choices=(0, 1),
                     default=0,
                     help='opt_type = 0 means locally built Steepest descent'
                          'algorithm will be called for geometry optimization.'
                          'opt_type = 1 means ase geometry optimizer will be'
                          'called for the geometry optimization.')
     ps.add_argument('--step_size_g_opt',
-                    type=float,
+                    type=_positive_float,
                     default=0.0001,
                     help='Step size for the geometry optimization.')
     ps.add_argument('--step_size_l_opt',
-                    type=float,
+                    type=_positive_float,
                     default=0.0001,
                     help='Step size for the Lagrangian path optimization.')
     ps.add_argument('--eps_g_opt',
-                    type=float,
+                    type=_positive_float,
                     default=1e-9,
                     help='The epsilon value for the energy convergence'
                          'criteria used by the geometry optimization.')
     ps.add_argument('--convergence_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='convergence_type = 0 means the full path will'
                          'be checked for convergence in the Lagrangian'
@@ -204,6 +227,7 @@ def read_in():
                          'the absolute change between iterations.')
     ps.add_argument('--re_meshing_type',
                     type=int,
+                    choices=(0, 1, 2),
                     default=2,
                     help='re_meshing_type = 0 means normal Lagrangian path'
                          'optimization will be performed.'
@@ -219,7 +243,7 @@ def read_in():
                          'Lagrangian path but dampens the force constants near the edges of the path.'
                          'The range of this Gaussian will be (1 - change_factor, 1 + change_factor).')
     ps.add_argument('--re_mesh_frequency',
-                    type=int,
+                    type=_positive_int,
                     default=1,
                     help='This is the frequency after the Lagrangian path will'
                          'be re_meshed during the path optimization process. For'
@@ -227,7 +251,7 @@ def read_in():
                          're_meshed after every two steps in the Lagrangian path'
                          'optimization.')
     ps.add_argument('--change_factor',
-                    type=float,
+                    type=_finite_float,
                     default=0.1,
                     help='This is parameter to control the extent to which we change'
                          'the force constants when re_meshing_type=2 is used.'
@@ -235,32 +259,35 @@ def read_in():
                          'is multiplied with the force constant array along the path'
                          'with range between (1 - change_factor, 1 + change_factor).')
     ps.add_argument('--eps_l_opt',
-                    type=float,
+                    type=_positive_float,
                     default=1e-9,
                     help='The epsilon value for the energy convergence'
                          'criteria used by the Lagrangian path optimization.')
     ps.add_argument('--max_iter_g_opt',
-                    type=int,
+                    type=_positive_int,
                     default=500,
                     help='Maximum number of iterations used for the'
                          'geometry optimization process.')
     ps.add_argument('--max_iter_l_opt',
-                    type=int,
+                    type=_positive_int,
                     default=500,
                     help='Maximum number of iterations used for the'
                          'Lagrangian optimization process.')
     ps.add_argument('--minima1',
-                    type=list,
+                    type=_finite_float,
+                    nargs=2,
                     default=[-1.1659786, 1.4766458],
                     help='This is one of the minimums.'
                          'It could also be the reactant geometry.')
     ps.add_argument('--minima2',
-                    type=list,
+                    type=_finite_float,
+                    nargs=2,
                     default=[1.1330013, -1.4857527],
                     help='This is one of the other minimums.'
                          'It could also be the product geometry.')
     ps.add_argument('--initial_path_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='initial_path_type = 0 means the initial path will go through'
                          'a special geometry whose cartesian coordinate is defined'
@@ -269,18 +296,19 @@ def read_in():
                          'straight cartesian line between the reactant and the product'
                          'geometries.')
     ps.add_argument('--special_point',
-                    type=list,
+                    type=_finite_float,
+                    nargs=2,
                     default=[0.1, 0.1],
                     help='This is one of the points on the path.'
                          'It should connect the reactant geometry'
                          'to the product geometry.')
     ps.add_argument('--a',
-                    type=float,
+                    type=_finite_float,
                     default=200.0,
                     help='The coefficient for the distance term'
                          'between the images.')
     ps.add_argument('--nth',
-                    type=int,
+                    type=_positive_int,
                     default=10,
                     help='Frequency of the path energies to plot.'
                          'For example, nth=10 would mean that the'
@@ -288,22 +316,19 @@ def read_in():
                          'Lagrangian path optimization.')
     ps.add_argument('--geodesic_code',
                     type=str,
-                    default='/home/kumaranu/Documents/testing_geodesic')
+                    default=os.getcwd(),
+                    help='Working directory for geodesic_interpolate.')
     ps.add_argument('--xyz_r_p',
                     type=pathlib.Path,
-                    default='',
-                    # default='/home/kumaranu/Documents/testing_geodesic/inputs/abcd/A_B.xyz',
-                    # default='/home/kumaranu/Documents/testing_geodesic/inputs/abcd/B_C+D.xyz',
-                    # default='/home/kumaranu/Documents/testing_geodesic/inputs/abcd/A_C+D.xyz',
                     help='This is a file that contains reactant and'
                          'product geometry in the xyz format.')
     ps.add_argument('--xyz_file_init_geom',
                     type=pathlib.Path,
-                    default='/home/kumaranu/Documents/testing_geodesic/inputs/abcd/A.xyz',
                     help='This is the starting geometry for the'
                          'geometry optimization')
     ps.add_argument('--action_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='action_type = 0 means defining the displacement'
                          'term in action using exponential.'
@@ -311,6 +336,7 @@ def read_in():
                          'action using just the distance between the two geometries.')
     ps.add_argument('--path_grad_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='path_grad_type = 0 means the full gradient vector for'
                          'the path will be used in the Lagrangian path optimization.'
@@ -319,69 +345,85 @@ def read_in():
                          'be used in the Lagrangian path optimization')
     ps.add_argument('--lag_opt_plot_type',
                     type=int,
+                    choices=(0, 1),
                     default=1,
                     help='lag_opt_plot_type = 0 will plot the final optimized path only.'
                          'lag_opt_plot_type = 1 will plot the all the optimization'
                          'path after every frame_frequency-th frame in the Lagrangian'
                          'path optimization process in a gif file.')
     ps.add_argument('--frame_frequency',
-                    type=int,
+                    type=_positive_int,
                     default=1,
                     help='frame_frequency is used in the gif file that shows the'
                          'Lagrangian path optimization process. For example, if'
                          'frame_frequency = 2, then every second path in the'
                          'optimization process will be plotted.')
     ps.add_argument('--frames_per_second',
-                    type=int,
+                    type=_positive_int,
                     default=1,
                     help='This is parameter to control the speed of the Lagrangian'
                          'path optimization inside the gif file.')
     ps.add_argument('--model_software',
                     type=str,
+                    choices=('mace_model', 'rdkit'),
                     default='mace_model',
                     help='The is the software used to get energy and forces.'
                          'model_software = mace_model uses a mace model'
                          'model_software = rdkit uses rdkit library')
     ps.add_argument('--ml_model_path',
                     type=pathlib.Path,
-                    default='',
                     help='This is the path to the Mace model used for'
                          'energy and force calculations.')
+    ps.add_argument('--init_geom',
+                    type=_finite_float,
+                    nargs=2,
+                    help='Initial x and y coordinates for analytic optimization.')
+    ps.add_argument('--all_path_e_file',
+                    type=pathlib.Path,
+                    help='File where path energies will be saved.')
     args = ps.parse_args()
 
+    if args.x_min >= args.x_max:
+        ps.error('--x_min must be less than --x_max')
+    if args.y_min >= args.y_max:
+        ps.error('--y_min must be less than --y_max')
+    if args.job_type != 'ts_lag' and args.all_path_e_file is not None:
+        ps.error('--all_path_e_file requires --job_type ts_lag')
+    if args.all_path_e_file is not None:
+        if args.all_path_e_file.exists():
+            ps.error('--all_path_e_file already exists')
+        if not args.all_path_e_file.parent.is_dir():
+            ps.error('--all_path_e_file parent directory does not exist')
     if args.calc_type == 0:
         if args.job_type == 'ts_lag' and args.model_software == 'rdkit' and args.opt_type == 1:
             ps.error('RDKit path optimization requires --opt_type 0; --opt_type 1 uses MACE')
+        if args.init_geom is not None:
+            ps.error('--init_geom is only supported for analytic calculations')
         if args.job_type == 'ts_lag':
-            atomic_symbols, x0 = [], np.array([])
+            if args.xyz_r_p is None or not args.xyz_r_p.is_file():
+                ps.error('--xyz_r_p must be an existing file for molecular path optimization')
+            if not pathlib.Path(args.geodesic_code).is_dir():
+                ps.error('--geodesic_code must be an existing directory')
+            args.atomic_symbols, args.init_geom = [], []
         else:
-            atomic_symbols, x0 = read_in_one_xyz_file(args.xyz_file_init_geom)
-        ps.add_argument('--init_geom',
-                        type=list,
-                        default=list(x0.flatten()),
-                        help='Here, we update x0 with the initial geometry from'
-                             'the xyz-formatted file provided by the user.')
-        ps.add_argument('--atomic_symbols',
-                        type=list,
-                        default=atomic_symbols,
-                        help='Here, we update x0 with the atomic labels from'
-                             'the xyz-formatted file provided by the user.')
-    elif args.calc_type == 1:
-        ps.add_argument('--init_geom',
-                        type=list,
-                        default=[0.1, 0.1],
-                        help='Initial point/geometry for the optimization job.')
-        ps.add_argument('--atomic_symbols',
-                        type=list,
-                        default=[],
-                        help='Here, no labels for analytic functions.')
-    if args.job_type == 'ts_lag':
-        ps.add_argument('--all_path_e_file',
-                        type=pathlib.Path,
-                        help='This is the file where the energies for the'
-                             'Lagrangian paths will be saved.')
+            if args.xyz_file_init_geom is None or not args.xyz_file_init_geom.is_file():
+                ps.error('--xyz_file_init_geom must be an existing file for molecular optimization')
+            try:
+                args.atomic_symbols, x0 = read_in_one_xyz_file(args.xyz_file_init_geom)
+            except (OSError, ValueError, IndexError) as exc:
+                ps.error(f'cannot read --xyz_file_init_geom: {exc}')
+            if (not args.atomic_symbols or x0.shape != (len(args.atomic_symbols), 3)
+                    or not np.all(np.isfinite(x0))):
+                ps.error('--xyz_file_init_geom must contain finite 3D coordinates for each atom')
+            args.init_geom = list(x0.flatten())
+        if args.model_software == 'mace_model':
+            if args.ml_model_path is None or not args.ml_model_path.is_file():
+                ps.error('--ml_model_path must be an existing file for MACE calculations')
+    else:
+        if args.init_geom is None:
+            args.init_geom = [0.1, 0.1]
+        args.atomic_symbols = []
 
-    args = ps.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.output_dir = pathlib.Path(tempfile.mkdtemp(prefix='run-', dir=args.output_dir))
     if args.job_type == 'ts_lag' and args.all_path_e_file is None:
