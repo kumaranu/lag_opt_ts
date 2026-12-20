@@ -21,6 +21,7 @@ This code performs the following two tasks:
 
 * [Installation](#installation)
 * [Usage](#usage)
+* [Documentation](#documentation)
 * [Contributing](#contributing)
 * [License](#license)
 
@@ -143,9 +144,34 @@ is created as needed and ignored by Git.
 An optional `--all_path_e_file` sets the path-energy output for a path job;
 it must not already exist.
 
+Geometry runs save `optimization.png`. Analytic path runs save either
+`lag_path.png` or `lag_opt_path.gif`; molecular paths save `lag_paths.png`.
+
 For path optimization, energy convergence uses the absolute change in the
 maximum path energy. Remeshing is skipped with a warning when the maximum is
 an endpoint or the path has fewer than three interior images.
+
+## Documentation
+
+The [documentation](docs/index.md) covers installation, methods, inputs,
+outputs, the CLI, and Python API. The [example gallery](docs/examples.md)
+shows generated plots for analytic, RDKit, and MACE geometry and path jobs,
+including an analytic animation.
+
+![Analytic path example](docs/assets/examples/analytic-path.png)
+
+To build the documentation locally:
+
+```bash
+python -m pip install -e ".[docs]"
+python -m mkdocs build --strict
+python -m mkdocs serve
+```
+
+To regenerate all gallery plots, install `.[test,mace,docs]` and run
+`python scripts/generate_doc_examples.py`; see
+[documentation development](docs/development.md) for details. CI regenerates
+the examples and uploads the built site as a workflow artifact.
 
 ## Tests
 
@@ -175,7 +201,7 @@ Contact anukumar94663@gmail.com for more details.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+This project is licensed under the MIT License.
 
 ## Contributors
 

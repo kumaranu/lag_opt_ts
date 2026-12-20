@@ -1,0 +1,14 @@
+site_name: Lagrangian Path Optimization
+site_description: Geometry and Lagrangian path optimization documentation
+theme:
+  name: mkdocs
+nav:
+  - Overview: index.md
+  - Installation: installation.md
+  - Quickstart: quickstart.md
+  - Examples and plots: examples.md
+  - Inputs and outputs: inputs-outputs.md
+  - Command-line reference: cli.md
+  - Python API: python-api.md
+  - Methods and limitations: methods.md
+  - Development and CI: development.md

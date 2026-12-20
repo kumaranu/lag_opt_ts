@@ -1,4 +1,7 @@
+graft docs
 graft tests/fixtures
+include mkdocs.yml
+include scripts/generate_doc_examples.py
 include requirements*.txt
 include main.py
 global-exclude __pycache__ *.py[cod]
