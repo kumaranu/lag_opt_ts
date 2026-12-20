@@ -156,7 +156,8 @@ an endpoint or the path has fewer than three interior images.
 The [documentation](docs/index.md) covers installation, methods, inputs,
 outputs, the CLI, and Python API. The [example gallery](docs/examples.md)
 shows generated plots for analytic, RDKit, and MACE geometry and path jobs,
-including an analytic animation.
+including an analytic animation. Once GitHub Pages is enabled, the published
+site is [kumaranu.github.io/lag_opt_ts](https://kumaranu.github.io/lag_opt_ts/).
 
 ![Analytic path example](docs/assets/examples/analytic-path.png)
 
@@ -171,7 +172,8 @@ python -m mkdocs serve
 To regenerate all gallery plots, install `.[test,mace,docs]` and run
 `python scripts/generate_doc_examples.py`; see
 [documentation development](docs/development.md) for details. CI regenerates
-the examples and uploads the built site as a workflow artifact.
+the examples and uploads the built site as a workflow artifact; successful
+`master` builds also deploy it to GitHub Pages.
 
 ## Tests
 

@@ -1,7 +1,23 @@
 site_name: Lagrangian Path Optimization
 site_description: Geometry and Lagrangian path optimization documentation
+site_url: https://kumaranu.github.io/lag_opt_ts/
+repo_url: https://github.com/kumaranu/lag_opt_ts
+edit_uri: edit/master/docs/
 theme:
-  name: mkdocs
+  name: material
+  palette:
+    primary: orange
+    scheme: slate
+  features:
+    - content.code.copy
+    - content.action.edit
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - search.suggest
+markdown_extensions:
+  - toc:
+      permalink: true
 nav:
   - Overview: index.md
   - Installation: installation.md

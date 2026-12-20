@@ -38,4 +38,19 @@ may also differ across dependency versions.
 
 GitHub Actions runs the unit and MACE tests, regenerates every gallery case,
 builds the site in strict mode, and uploads the built `site/` directory as a
-workflow artifact. This workflow does not automatically publish a website.
+workflow artifact. Pull requests and non-`master` pushes only build the site;
+they do not publish it.
+
+## GitHub Pages
+
+The site is intended for
+[kumaranu.github.io/lag_opt_ts](https://kumaranu.github.io/lag_opt_ts/).
+An administrator must first open the repository's **Settings > Pages** and
+select **GitHub Actions** as the build and deployment source. The site will
+be available only after this setup and a successful deployment.
+
+On a push to `master` or a manually dispatched workflow on `master`, the
+deployment job waits for the documentation build and both test jobs, then
+publishes the generated site to the `github-pages` environment. Environment
+protection rules may require approval. A pull request's documentation can
+instead be downloaded from its Actions run as the `documentation` artifact.
