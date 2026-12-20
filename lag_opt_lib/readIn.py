@@ -42,13 +42,8 @@ def read_in_one_xyz_file(file_path):
             - coords (numpy.ndarray): A numpy array of shape (n_atoms, 3)
              containing the coordinates of the atoms in the file.
     """
-    f = open(file_path, 'r')
-    inf = f.readlines()
-    n_atoms = int(inf[0].strip())
-    atomic_symbols = [i.strip().split()[0] for i in inf[2:(n_atoms+2)]]
-    coords = np.asarray([i.strip().split()[1:] for i in inf[2:]]).astype(float)
-    f.close()
-    return [atomic_symbols, coords]
+    atomic_symbols, geometries = read_in_multiple_xyz_file(file_path, n_images=1)
+    return [atomic_symbols, geometries[0]]
 
 
 def read_in_multiple_xyz_file(file_path,
@@ -70,16 +65,35 @@ def read_in_multiple_xyz_file(file_path,
             - A list of atomic symbols for each image.
             - A list of coordinates for each image.
     """
-    f = open(file_path, 'r')
-    inf = f.readlines()
-    f.close()
-    all_geoms = []
-    n_atoms = int(inf[0].strip())
-    atomic_symbols = [i.strip().split()[0] for i in inf[2:(n_atoms + 2)]]
-    for i in range(n_images):
-        coords = np.asarray([i.strip().split()[1:]
-                             for i in inf[(i * (n_atoms + 2) + 2):(i+1)*(n_atoms + 2)]]).astype(float)
-        all_geoms.append(coords)
+    if n_images < 1:
+        raise ValueError('n_images must be positive')
+    all_geoms, atomic_symbols = [], None
+    with open(file_path, 'r') as xyz:
+        for i in range(n_images):
+            try:
+                n_atoms = int(xyz.readline().strip())
+            except ValueError as exc:
+                raise ValueError(f'{file_path}: missing or invalid atom count in image {i + 1}') from exc
+            if n_atoms < 1 or xyz.readline() == '':
+                raise ValueError(f'{file_path}: invalid XYZ header in image {i + 1}')
+            symbols, coords = [], []
+            for _ in range(n_atoms):
+                fields = xyz.readline().split()
+                if len(fields) < 4:
+                    raise ValueError(f'{file_path}: incomplete coordinates in image {i + 1}')
+                symbols.append(fields[0])
+                try:
+                    coords.append([float(value) for value in fields[1:4]])
+                except ValueError as exc:
+                    raise ValueError(f'{file_path}: invalid coordinates in image {i + 1}') from exc
+            coords = np.asarray(coords)
+            if not np.all(np.isfinite(coords)):
+                raise ValueError(f'{file_path}: non-finite coordinates in image {i + 1}')
+            if atomic_symbols is None:
+                atomic_symbols = symbols
+            elif symbols != atomic_symbols:
+                raise ValueError(f'{file_path}: atom count or order differs in image {i + 1}')
+            all_geoms.append(coords)
     return [atomic_symbols, all_geoms]
 
 

@@ -3,6 +3,9 @@ import sys
 
 import numpy as np
 import os
+from pathlib import Path
+import subprocess
+import tempfile
 import warnings
 from lag_opt_lib import readIn
 from lag_opt_lib.energy_and_grad import get_path_e
@@ -67,26 +70,23 @@ def get_initial_path(calc_type,
                            np.linspace(special_point, minima2, n_images)[1:]))
         return [minima1, minima2, initial_points, atomic_symbols]
     elif calc_type == 0:
-        '''
-        This line right below should be converted to an in-memory call instead of system call.
-        '''
-        # Geodesic path optimization
-        # Call the geodesic code
-        reference_dir = os.getcwd()
-        os.chdir(geodesic_code)
-        os.system('geodesic_interpolate ' + str(xyz_r_p) + ' --output output.xyz --nimages ' + str(n_images))
-        os.chdir(reference_dir)
-
-        # Read in the reactant, product and path geometries
+        xyz_r_p = Path(xyz_r_p).resolve(strict=True)
         atomic_symbols, coords_r_p = \
             readIn.read_in_multiple_xyz_file(xyz_r_p,
-                                             n_images=n_images)
-        # atomic_symbols, coords_r_p =\
-        #    readIn.read_in_multiple_xyz_file(xyz_path,
-        #                                     n_images=n_images)
-        atomic_symbols_path, coords_path =\
-            readIn.read_in_multiple_xyz_file(geodesic_code + '/output.xyz',
-                                             n_images=n_images)
+                                             n_images=2)
+        with tempfile.TemporaryDirectory(prefix='lag-opt-geodesic-') as temp_dir:
+            output_path = Path(temp_dir) / 'output.xyz'
+            subprocess.run(
+                ['geodesic_interpolate', str(xyz_r_p), '--output', str(output_path),
+                 '--nimages', str(n_images)],
+                cwd=geodesic_code,
+                check=True,
+            )
+            atomic_symbols_path, coords_path = readIn.read_in_multiple_xyz_file(
+                output_path, n_images=n_images
+            )
+        if atomic_symbols_path != atomic_symbols:
+            raise ValueError('Geodesic output atom count or order differs from the endpoints')
         n_atoms = len(coords_r_p[0])
         coords_r = coords_r_p[0].flatten()
         coords_p = coords_r_p[1].flatten()
