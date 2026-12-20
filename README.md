@@ -138,7 +138,8 @@ state.
 
 Each run writes to a new `run-*` subdirectory of `--output_dir` (default:
 `./outputs`). The run directory is printed at startup; existing files and
-previous runs are preserved.
+previous runs are preserved. The default repository-root `outputs` directory
+is created as needed and ignored by Git.
 An optional `--all_path_e_file` sets the path-energy output for a path job;
 it must not already exist.
 
