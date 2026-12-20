@@ -10,7 +10,35 @@ from unittest.mock import patch
 import numpy as np
 
 from lag_opt_lib.energy_and_grad import get_path_e
-from lag_opt_lib.lagrangian import find_critical_path, lagrangian, re_meshing
+from lag_opt_lib.lagrangian import action, find_critical_path, grad_lagrangian, lagrangian, re_meshing
+
+
+class PathGradientTests(unittest.TestCase):
+    def test_path_gradient_matches_finite_differences(self):
+        path = np.array([[-1.2, 0.3], [-0.5, 0.7], [0.2, -0.4], [1.1, 0.8]])
+        coefficients = [0.2, 0.35, 0.15]
+
+        def objective(points, action_type):
+            energies, _ = get_path_e(points, calc_type=1)
+            return sum(action(points[i], points[i + 1], energies[i], energies[i + 1],
+                              coefficients[i], action_type=action_type)
+                       for i in range(len(points) - 1))
+
+        energies, gradients = get_path_e(path, calc_type=1)
+        for action_type in (0, 1):
+            with self.subTest(action_type=action_type):
+                analytic = grad_lagrangian(path, coefficients, energies, gradients,
+                                           action_type=action_type)
+                numerical = np.zeros_like(analytic)
+                for image in range(1, len(path) - 1):
+                    for axis in range(2):
+                        displacement = np.zeros_like(path)
+                        displacement[image, axis] = 1e-6
+                        numerical[image - 1, axis] = (
+                            objective(path + displacement, action_type)
+                            - objective(path - displacement, action_type)
+                        ) / (2e-6)
+                np.testing.assert_allclose(analytic, numerical, rtol=1e-6, atol=1e-5)
 
 
 class RemeshingTests(unittest.TestCase):
