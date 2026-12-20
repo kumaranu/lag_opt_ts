@@ -1,9 +1,6 @@
 from lag_opt_lib.energy_and_grad import get_e_and_e_grad
 from lag_opt_lib.logger import get_logger
-from ase import Atoms
-from ase.optimize import BFGS
 import numpy as np
-from mace.calculators import MACECalculator
 
 
 def steepest_descent(coords0, step_size, eps, max_iter, calc_type=2, labels=(),
@@ -63,6 +60,10 @@ def convert_traj_to_xyz(input_file, output_file):
 def ase_opt(coords0=None,
             labels=None,
             ml_model_path=None):
+    from ase import Atoms
+    from ase.optimize import BFGS
+    from mace.calculators import MACECalculator
+
     calculator = MACECalculator(model_path=ml_model_path,
                                 device='cpu')
     atoms = Atoms(symbols=labels,

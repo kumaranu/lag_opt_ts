@@ -1,15 +1,6 @@
-from rdkit import Chem
-from rdkit.Chem import AllChem
 from lag_opt_lib.loggingFunctions import xyz_to_pdb, save_all_geoms
 import re
-import ase.data
-import ase.io
 import numpy as np
-import torch
-
-from mace import data
-from mace.tools import torch_geometric, utils, torch_tools
-from ase import Atoms
 
 
 def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
@@ -20,7 +11,7 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
 
     Args:
     coords (ndarray): A 1D array of the atomic coordinates, given as [x1, y1, z1, x2, y2, z2,
-    ..., xn, yn, zn].
+    ..., xn, yn, zn]. Analytic potentials also accept a batch of points with shape (n, 2).
     atomic_symbols (list, optional): A list of atomic symbols corresponding to the atoms in
     coords. Default is None.
 
@@ -28,12 +19,22 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
     energy (float): The potential energy of the molecular system in units of kcal/mol.
     gradient (ndarray): The gradient of the potential energy with respect to the atomic
     coordinates. Has the same shape as coords, i.e. a 1D array of the form [dx1, dy1, dz1,
-    dx2, dy2, dz2, ..., dxn, dyn, dzn].
+    dx2, dy2, dz2, ..., dxn, dyn, dzn]. For analytic potentials, energies are a list
+    and gradients have shape (2,) for one point or (n, 2) for a batch.
     """
     # Write coordinates to an XYZ file and convert to PDB format
     energies, gradients = [], []
+    if calc_type in (1, 2):
+        coords = np.asarray(coords)
+        single_point = coords.ndim == 1
+        if coords.ndim not in (1, 2) or coords.shape[-1] != 2:
+            raise ValueError('Analytic coordinates must have shape (2,) or (n, 2)')
+        coords = np.atleast_2d(coords)
     if calc_type == 0:
         if model_software == 'rdkit':
+            from rdkit import Chem
+            from rdkit.Chem import AllChem
+
             save_all_geoms(atomic_symbols, coords, log_file=output_dir + '/test.xyz')
             xyz_to_pdb()
             # Read in the PDB file as a molecule object and get the UFF force field
@@ -43,6 +44,9 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
             energy = ff.CalcEnergy()
             gradient = ff.CalcGrad()
         elif model_software == 'mace_model':
+            import ase.data
+            from ase import Atoms
+
             model = str(ml_model_path)
             atomic_numbers = [ase.data.atomic_numbers[s] for s in atomic_symbols]
             list_of_ase_configs = []
@@ -76,6 +80,8 @@ def get_e_and_e_grad(coords, atomic_symbols=None, model_software='mace_model',
             gradient_coord = np.asarray([2 * coord[0], 2 * coord[1]])
             energies.append(energy_coord)
             gradients.append(gradient_coord)
+    if calc_type in (1, 2) and single_point:
+        gradients = gradients[0]
     return energies, gradients
 
 
@@ -181,6 +187,9 @@ def mace_wrapper(model, list_of_ase_configs, default_dtype='double', device='cpu
     :param compute_stress: type(bool), compute stress, default=False
     :return: None
     """
+    import torch
+    from mace import data
+    from mace.tools import torch_geometric, utils, torch_tools
 
     torch_tools.set_default_dtype(default_dtype)
     device = torch_tools.init_device(device)
