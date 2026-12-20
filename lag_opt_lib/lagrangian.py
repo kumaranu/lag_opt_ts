@@ -3,6 +3,7 @@ import sys
 
 import numpy as np
 import os
+import warnings
 from lag_opt_lib import readIn
 from lag_opt_lib.energy_and_grad import get_path_e
 from lag_opt_lib.compare import e_r_diff
@@ -299,9 +300,10 @@ def re_meshing(path,
                re_meshing_type=1,
                change_factor=0.1):
     """
-    Refine the path of geometries by adding a new point at the maximum energy point and
-    removing the two points adjacent to it, then insert two new points on either side
-    of the maximum energy point.
+    Add midpoints on either side of the highest-energy image, removing the
+    outermost interior images other than the maximum to keep the image count.
+    Skip remeshing with a warning if the maximum is an endpoint or fewer than
+    three interior images are available.
 
     Args:
         path (numpy.ndarray): A numpy array of shape (n_geoms, 3 * n_atoms) representing the
@@ -333,15 +335,19 @@ def re_meshing(path,
 
             - path (numpy.ndarray): A numpy array of shape (n_geoms, 3 * n_atoms) representing the
               coordinates of the refined path of geometries.
-            - a (numpy.ndarray): A numpy array of shape (n_geoms, 3 * n_atoms) representing the
-              forces acting on each atom in the refined path of geometries.
             - path_e (list): A list of energies for each geometry in the refined path.
             - path_e_grad (list): A list of energy gradients for each geometry in the refined path.
+            - a (numpy.ndarray): The distance-term coefficients for the refined path.
     """
-    # print('Inside re-meshing')
-    # print('np.shape(path):', np.shape(path))
-    # print('1:', path_e)
     index_max = np.argmax(path_e)
+    if index_max == 0 or index_max == len(path) - 1:
+        warnings.warn('Skipping remeshing: maximum energy is at an endpoint.', RuntimeWarning,
+                      stacklevel=2)
+        return path, path_e, path_e_grad, a
+    if len(path) < 5:
+        warnings.warn('Skipping remeshing: at least three interior images are required.',
+                      RuntimeWarning, stacklevel=2)
+        return path, path_e, path_e_grad, a
 
     mid_1 = 0.5 * (path[index_max-1] + path[index_max])
     mid_2 = 0.5 * (path[index_max] + path[index_max+1])
@@ -350,45 +356,31 @@ def re_meshing(path,
                                        atomic_symbols=atomic_symbols,
                                        calc_type=calc_type,
                                        ml_model_path=ml_model_path)
-    
-    m1_e, m1_e_grad, m2_e, m2_e_grad = \
-        e_m1_m2[0], e_grad_m1_m2[0], e_m1_m2[1], e_grad_m1_m2[1]
 
-    # print('path_e A:', *path_e, sep='\n')
-    path_e.insert(index_max+1, m2_e)
-    path_e.insert(index_max, m1_e)
-    path_e.pop(1)
-    path_e.pop(-2)
-    # print('path_e B:', *path_e, sep='\n')
-    # print('2:', path_e)
-
-    # print('path_e_grad A:', *path_e_grad, sep='\n')
-    path_e_grad.insert(index_max+1, m2_e_grad)
-    path_e_grad.insert(index_max, m1_e_grad)
-    path_e_grad.pop(1)
-    path_e_grad.pop(-2)
-    # print('path_e_grad B:', *path_e_grad, sep='\n')
-
-    # Convert 1D arrays to 2D arrays
-    start = path[0][np.newaxis, :]
-    end = path[-1][np.newaxis, :]
-    # print('index_max:', index_max)
-    # Stack all arrays
-    path = np.vstack((start,
-                      path[2:index_max],
-                      mid_1[np.newaxis, :],
-                      path[index_max],
-                      mid_2[np.newaxis, :],
-                      path[(index_max+1):-2],
-                      end))
-    # print('np.shape(path):', np.shape(path))
+    candidates = [i for i in range(1, len(path) - 1) if i != index_max]
+    removed = {candidates[0], candidates[-1]}
+    new_path, new_energies, new_gradients = [], [], []
+    for i, point in enumerate(path):
+        if i == index_max:
+            new_path.append(mid_1)
+            new_energies.append(e_m1_m2[0])
+            new_gradients.append(e_grad_m1_m2[0])
+            new_index_max = len(new_path)
+        if i not in removed:
+            new_path.append(point)
+            new_energies.append(path_e[i])
+            new_gradients.append(path_e_grad[i])
+        if i == index_max:
+            new_path.append(mid_2)
+            new_energies.append(e_m1_m2[1])
+            new_gradients.append(e_grad_m1_m2[1])
 
     if re_meshing_type == 2:
         a = change_forces(a,
-                          index_max,
+                          new_index_max,
                           change_factor=change_factor,
                           change_force_type=2)
-    return path, path_e, path_e_grad, a
+    return np.asarray(new_path), new_energies, new_gradients, a
 
 
 def change_forces(a, max_n_index, change_factor=0.3, change_force_type=1):
@@ -465,7 +457,6 @@ def find_critical_path(calc_type,
     # The following if conditions will go away soon.
     result, points = [], initial_points
     path_e_old_max = np.inf
-    points_old = np.zeros(np.shape(points))
     e_r_p, e_grad_r_p = get_path_e(np.asarray([start, end]),
                                    atomic_symbols=atomic_symbols,
                                    calc_type=calc_type,
@@ -477,6 +468,7 @@ def find_critical_path(calc_type,
     a_list = [a] * (len(initial_points) + 1)
     path_dists = []
     for step in range(num_steps):
+        previous_points = points
         ## print('step:', step)
         path_e, path_e_grad = get_path_e(points,
                                          atomic_symbols=atomic_symbols,
@@ -491,7 +483,17 @@ def find_critical_path(calc_type,
         path_e_grad.append(end_e_grad)
         all_path_e.append(path_e)
         all_pts = np.vstack((start, points, end))
-        path_dists.append(e_r_diff(all_pts))
+        if calc_type == 0:
+            path_dists.append(e_r_diff(all_pts))
+        else:
+            path_dists.append(np.cumsum(np.linalg.norm(np.diff(all_pts, axis=0), axis=1)))
+        if convergence_type == 1:
+            path_e_max = np.max(path_e)
+            if abs(path_e_old_max - path_e_max) < eps:
+                print('Lagrangian path optimization converged in ', step, 'steps.')
+                all_path_coords.append(points)
+                break
+            path_e_old_max = path_e_max
         ## print("path_dists:", path_dists)
 
         # sys.exit()
@@ -547,19 +549,11 @@ def find_critical_path(calc_type,
                                                                    path_e,
                                                                    path_e_grad,
                                                                    action_type=action_type)
-        if convergence_type == 1:
-            path_e_max = np.max(path_e)
-            if path_e_old_max - path_e_max < eps:
-                print('Lagrangian path optimization converged in ', step, 'steps.')
-                break
-            path_e_old_max = path_e_max
-        elif convergence_type == 0:
-            if np.linalg.norm(points_old - points) < eps:
-                print('Lagrangian path optimization converged in ', step, 'steps.')
-                break
-            points_old = points
-
         all_path_coords.append(points)
+        if convergence_type == 0:
+            if np.linalg.norm(previous_points - points) < eps:
+                print('Lagrangian path optimization converged in ', step, 'steps.')
+                break
     all_path_coords = np.reshape(all_path_coords,
                                  (len(all_path_coords),
                                   np.prod(np.shape(all_path_coords)[1:])))
