@@ -16,6 +16,7 @@ dependencies = [
 [project.optional-dependencies]
 rdkit = ["rdkit", "openbabel-wheel"]
 geodesic = ["geodesic-interpolate"]
+mace = ["mace-torch==0.3.3", "torch==2.4.1", "numpy<2"]
 test = ["rdkit", "openbabel-wheel", "geodesic-interpolate"]
 
 [project.scripts]

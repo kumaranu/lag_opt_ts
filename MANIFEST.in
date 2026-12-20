@@ -1,5 +1,4 @@
 graft examples
-graft vendor/mace-main
 include requirements*.txt
 include main.py
 global-exclude __pycache__ *.py[cod]

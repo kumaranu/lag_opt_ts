@@ -73,19 +73,22 @@ Analytic paths and molecular geometry-only jobs do not need geodesic.
 
 ### MACE
 
-MACE calculations need PyTorch, ASE, and the dependencies in the
-[vendored MACE setup](vendor/mace-main/setup.cfg), plus `opt-einsum-fx`.
-Set up a compatible PyTorch environment using the
-[vendored MACE instructions](vendor/mace-main/README.md), then install the
-vendored implementation and the additional dependency:
+Install the optional MACE dependencies in a fresh Python 3.11 or 3.12
+environment. For CPU-only Linux or Windows, install the CPU PyTorch wheel
+first to avoid downloading CUDA dependencies:
 
 ```bash
-python -m pip install ./vendor/mace-main opt-einsum-fx
+python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -e ".[mace]"
 ```
 
-The unrelated PyPI package named `MACE` is not this implementation. Provide a
-compatible model with `--ml_model_path` for molecular MACE jobs. MACE and
-model compatibility are not covered by this project's CI. Only load models
+The extra installs the official `mace-torch` distribution, pinned to version
+0.3.3 with PyTorch 2.4.1 and NumPy below 2 for compatibility with the included
+legacy models. The unrelated PyPI package named `MACE` is not this
+implementation. Other MACE, PyTorch, and Python versions have not been
+validated. Provide a compatible model with `--ml_model_path` for molecular
+MACE jobs. CI verifies `inputs/ml_models/MACE_model_cpu_double.model` on CPU;
+other models may require different devices or precision. Only load models
 from trusted sources: PyTorch model deserialization can execute code.
 
 MACE energy evaluations and ASE endpoint optimizations reuse the most recently
@@ -156,6 +159,13 @@ GitHub Actions runs these project tests on pushes and pull requests.
 The suite covers analytic gradients, convergence, remeshing, input validation,
 and output preservation. It also exercises a molecular path with the real
 geodesic executable; other geodesic command tests use a stub.
+The separate MACE CI job checks the included CPU double-precision model's
+energy, gradient, and model caching. To run it locally after installing
+`.[mace]`:
+
+```bash
+LAG_OPT_TEST_MACE=1 python -m unittest discover -s tests -p 'test_mace_integration.py' -v
+```
 
 ## Contributing
 
